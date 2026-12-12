@@ -1049,3 +1049,7 @@ deploy/         systemd, docker-compose
   импорт/отзыв/экспорт, мониторинг, pull-раздача, ARI и SIEM.
 - `docs/tasks/stage-3.md` — этап 3: RBAC, SSO, push-раздача, HA.
 - `docs/adr/0004-rbac.md` — матрица ролей и прав, решение без Casbin.
+
+## Лицензия
+
+MIT. См. [LICENSE](LICENSE).
