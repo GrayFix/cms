@@ -1,0 +1,34 @@
+# binaries
+/bin/
+/dist/
+cms
+*.exe
+
+# env and secrets
+.env
+.env.local
+.env.*.local
+.secrets/
+*.key
+*.pem
+
+# test artifacts
+coverage.out
+coverage.html
+*.log
+
+# local toolchain and caches
+.cache/
+.tmp/
+.gobin/
+.gocache/
+.gomodcache/
+.gotmp/
+.tools/
+cms-test.exe
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store

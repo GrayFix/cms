@@ -1,0 +1,155 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.dns_accounts"}}</p>
+    <h1>{{.Tr "dns_accounts.heading"}}</h1>
+    <p class="muted">{{.Tr "dns_accounts.subtitle"}}</p>
+  </div>
+</section>
+
+{{template "settings_shell_start" .}}
+<div class="split">
+  <section class="card">
+    <h2>{{.Tr "dns_accounts.list"}}</h2>
+    {{range .Data.Groups}}
+    <h3>{{.Org.Name}}</h3>
+    {{if .Accounts}}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{$.Tr "dns_accounts.name"}}</th>
+            <th>{{$.Tr "dns_accounts.provider"}}</th>
+            <th>{{$.Tr "dns_accounts.username"}}</th>
+            <th>{{$.Tr "dns_accounts.default"}}</th>
+            <th class="right">{{$.Tr "common.actions"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{$group := .}}
+          {{range .Accounts}}
+          <tr>
+            <td><strong>{{.Name}}</strong></td>
+            <td><code>{{.ProviderTitle}}</code></td>
+            <td>{{.Username}}</td>
+            <td>{{if .IsDefault}}{{$.Tr "common.yes"}}{{else}}{{$.Tr "common.no"}}{{end}}</td>
+            <td class="right">
+              <button type="button" class="icon-btn" data-dialog-open="dns-account-edit-{{.ID}}"
+                      aria-label="{{$.Tr "common.edit"}}" title="{{$.Tr "common.edit"}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 17.2V20h2.8L18 8.8 15.2 6 4 17.2zM19.7 7.3a1 1 0 0 0 0-1.4l-1.6-1.6a1 1 0 0 0-1.4 0l-1.3 1.3L18.4 8l1.3-1.3z"/></svg>
+              </button>
+              {{if not .IsDefault}}
+              <form method="post" action="/settings/pki/accounts/{{.ID}}/default" class="inline-form">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <input type="hidden" name="org_id" value="{{$group.Org.ID}}">
+                <button type="submit" class="btn btn-ghost">{{$.Tr "dns_accounts.make_default"}}</button>
+              </form>
+              {{end}}
+              <form method="post" action="/settings/pki/accounts/{{.ID}}/delete" class="inline-form">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <input type="hidden" name="org_id" value="{{$group.Org.ID}}">
+                <button type="submit" class="btn btn-ghost">{{$.Tr "dns_accounts.delete"}}</button>
+              </form>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="empty">{{$.Tr "dns_accounts.empty"}}</p>
+    {{end}}
+    {{end}}
+  </section>
+
+  <section class="card" id="create-dns-account">
+    <h2>{{.Tr "dns_accounts.create"}}</h2>
+    <p class="muted">{{.Tr "dns_accounts.create_hint"}}</p>
+    {{if .Data.Organizations}}
+    <form method="post" action="/settings/pki/accounts" class="form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>
+        <span>{{.Tr "certificate_new.org"}}</span>
+        <select name="org_id" required>
+          {{range .Data.Organizations}}
+          <option value="{{.ID}}" {{if eq .ID.String $.Data.OrgID}}selected{{end}}>{{.Name}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label>
+        <span>{{.Tr "dns_accounts.provider_type"}}</span>
+        <select name="provider_type" required>
+          {{range .Data.Providers}}
+          <option value="{{.Type}}" {{if eq .Type $.Data.ProviderType}}selected{{end}}>{{.Title}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label>
+        <span>{{.Tr "dns_accounts.name"}}</span>
+        <input type="text" name="name" value="{{.Data.Name}}" maxlength="128" placeholder="regru-main" required>
+      </label>
+      <label>
+        <span>{{.Tr "dns_accounts.username"}}</span>
+        <input type="text" name="username" value="{{.Data.Username}}" maxlength="256" placeholder="user@example.ru" required>
+      </label>
+      <label>
+        <span>{{.Tr "dns_accounts.secret"}}</span>
+        <input type="password" name="secret" autocomplete="new-password" required>
+        <small>{{.Tr "dns_accounts.secret_hint"}}</small>
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" name="is_default" value="1" {{if .Data.IsDefault}}checked{{end}}>
+        <span>{{.Tr "dns_accounts.set_default"}}</span>
+      </label>
+      <button type="submit" class="btn btn-primary">{{.Tr "dns_accounts.create"}}</button>
+    </form>
+    {{else}}
+    <p class="empty">{{.Tr "organizations.empty"}}</p>
+    {{end}}
+  </section>
+</div>
+
+{{range .Data.Groups}}
+{{$group := .}}
+{{range .Accounts}}
+{{$account := .}}
+<dialog id="dns-account-edit-{{.ID}}" class="dialog">
+  <form method="post" action="/settings/pki/accounts/{{.ID}}/update" class="form">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <input type="hidden" name="org_id" value="{{$group.Org.ID}}">
+    <h2>{{$.Tr "common.edit"}}: {{.Name}}</h2>
+    <label>
+      <span>{{$.Tr "dns_accounts.provider_type"}}</span>
+      <select name="provider_type" required>
+        {{range $.Data.Providers}}
+        <option value="{{.Type}}" {{if eq .Type $account.ProviderType}}selected{{end}}>{{.Title}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>
+      <span>{{$.Tr "dns_accounts.name"}}</span>
+      <input type="text" name="name" value="{{.Name}}" maxlength="128" required>
+    </label>
+    <label>
+      <span>{{$.Tr "dns_accounts.username"}}</span>
+      <input type="text" name="username" value="{{.Username}}" maxlength="256" required>
+    </label>
+    <label>
+      <span>{{$.Tr "dns_accounts.secret"}}</span>
+      <input type="password" name="secret" autocomplete="new-password" placeholder="{{$.Tr "settings.secret.write_only"}}">
+      <small>{{$.Tr "dns_accounts.secret_hint"}}</small>
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="is_default" value="1" {{if .IsDefault}}checked{{end}}>
+      <span>{{$.Tr "dns_accounts.set_default"}}</span>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{$.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{$.Tr "common.save"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{end}}
+{{template "settings_shell_end" .}}
+{{end}}

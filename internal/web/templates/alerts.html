@@ -1,0 +1,92 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.alerts"}}</p>
+    <h1>{{.Tr "alerts.heading"}}</h1>
+    <p class="muted">{{.Tr "alerts.subtitle"}}</p>
+  </div>
+</section>
+
+{{template "settings_shell_start" .}}
+<section class="card">
+  <form method="get" action="/settings/monitoring/notifications" class="inline-form filter-form">
+    <label>
+      <span>{{.Tr "alerts.organization"}}</span>
+      <select name="org_id">
+        <option value="">{{.Tr "alerts.all_orgs"}}</option>
+        {{range .Data.Organizations}}
+        <option value="{{.ID}}" {{if eq .ID.String $.Data.OrgFilter}}selected{{end}}>{{.Name}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>
+      <span>{{.Tr "alerts.status"}}</span>
+      <select name="status">
+        {{range .Data.Statuses}}
+        <option value="{{.}}" {{if eq . $.Data.StatusFilter}}selected{{end}}>{{.}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>
+      <span>{{.Tr "alerts.kind"}}</span>
+      <select name="kind">
+        <option value="">{{.Tr "alerts.all_kinds"}}</option>
+        {{range .Data.KindOptions}}
+        <option value="{{.}}" {{if eq . $.Data.KindFilter}}selected{{end}}>{{.}}</option>
+        {{end}}
+      </select>
+    </label>
+    <button type="submit" class="btn btn-ghost">{{.Tr "alerts.filter"}}</button>
+  </form>
+
+  {{if .Data.Alerts}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "alerts.created"}}</th>
+          <th>{{.Tr "alerts.organization"}}</th>
+          <th>{{.Tr "alerts.object"}}</th>
+          <th>{{.Tr "alerts.kind"}}</th>
+          <th>{{.Tr "alerts.severity"}}</th>
+          <th>{{.Tr "alerts.message"}}</th>
+          <th>{{.Tr "alerts.status"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Alerts}}
+        <tr>
+          <td class="muted">{{date .CreatedAt}}</td>
+          <td>{{.OrgName}}</td>
+          <td>
+            {{if .CertificateID}}<a class="text-link" href="/certificates/{{.CertificateID}}">{{$.Tr "alerts.certificate"}}</a>{{end}}
+            {{if .ProbeID}}<a class="text-link" href="/settings/monitoring/probes">{{$.Tr "alerts.probe"}}</a>{{end}}
+            {{if and (not .CertificateID) (not .ProbeID)}}—{{end}}
+          </td>
+          <td><span class="badge">{{.Kind}}</span></td>
+          <td><span class="badge">{{.Severity}}</span></td>
+          <td>{{.Message}}</td>
+          <td>
+            <span class="badge">{{.Status}}</span>
+            {{if .ResolvedAt}}<div class="muted">{{datePtr .ResolvedAt}}</div>{{end}}
+          </td>
+          <td class="right">
+            {{if eq .Status "open"}}
+            <form method="post" action="/settings/monitoring/notifications/{{.ID}}/resolve" class="inline-form">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <button type="submit" class="btn btn-ghost">{{$.Tr "alerts.resolve"}}</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "alerts.empty"}}</p>
+  {{end}}
+</section>
+{{template "settings_shell_end" .}}
+{{end}}

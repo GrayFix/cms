@@ -1,0 +1,56 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.users_access"}}</h1>
+    <p class="muted">{{.Tr "settings.users_hint"}}</p>
+  </div>
+</section>
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <p class="muted">{{.Tr "settings.org_scope"}}: {{len .Data.Organizations}}</p>
+    <section class="settings-grid">
+      <a class="card settings-card" href="/settings/user/access">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/access.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status{{if .Data.OIDCEnabled}} is-ok{{else}} is-neutral{{end}}">{{if .Data.OIDCEnabled}}{{.Tr "settings.status.oidc_enabled"}}{{else}}{{.Tr "settings.status.local_only"}}{{end}}</span>
+        </div>
+        <h2>{{.Tr "settings.access_menu"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.access_card"}}</p>
+        <div class="settings-card-meta">
+          <span>{{if .Data.OIDCEnabled}}{{.Tr "settings.status.oidc_enabled"}}{{else}}{{.Tr "settings.status.local_only"}}{{end}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.configure"}}</span>
+        </div>
+      </a>
+
+      <a class="card settings-card" href="/settings/users/members">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/users.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status is-neutral">{{printf (.Tr "settings.users.members_count") .Data.MembersCount}}</span>
+        </div>
+        <h2>{{.Tr "settings.users.members"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.users.members_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.users.members_count") .Data.MembersCount}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+        </div>
+      </a>
+
+      <a class="card settings-card" href="/settings/users/tokens">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/access.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status is-neutral">{{printf (.Tr "settings.users.tokens_count") .Data.TokensCount}}</span>
+        </div>
+        <h2>{{.Tr "settings.users.tokens"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.users.tokens_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.users.tokens_count") .Data.TokensCount}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+        </div>
+      </a>
+    </section>
+  </div>
+</div>
+{{end}}

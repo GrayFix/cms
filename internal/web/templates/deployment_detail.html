@@ -1,0 +1,155 @@
+{{define "content"}}
+{{$d := .Data.Deployment}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><a class="text-link" href="/deployments">{{.Tr "deployments.back"}}</a></p>
+    <h1>{{$d.Name}}</h1>
+    <p class="muted">{{$d.CertificateDomain}}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="/deployments/{{$d.ID}}/edit">{{.Tr "deployments.edit"}}</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{.Tr "deployments.form_title"}}</h2>
+  <dl class="details">
+    <dt>{{.Tr "deployments.team"}}</dt>
+    <dd><code>{{.Data.Scope}}</code></dd>
+    <dt>{{.Tr "deployments.certificate"}}</dt>
+    <dd><code><a class="text-link" href="/certificates/{{$d.CertificateID}}">{{$d.CertificateDomain}}</a></code></dd>
+    <dt>{{.Tr "deployments.name"}}</dt>
+    <dd><code>{{$d.Name}}</code></dd>
+    <dt>{{.Tr "deployments.type"}}</dt>
+    <dd><code>{{.Tr (printf "deployments.type_%s" $d.TargetType)}}</code></dd>
+    <dt>{{.Tr "deployments.format"}}</dt>
+    <dd><code>{{$d.Format}}</code></dd>
+    <dt>{{.Tr "deployments.enabled"}}</dt>
+    <dd><code>{{if $d.Enabled}}{{.Tr "common.yes"}}{{else}}{{.Tr "common.no"}}{{end}}</code></dd>
+    <dt>{{.Tr "deployments.auto_deploy"}}</dt>
+    <dd><code>{{if $d.AutoDeploy}}{{.Tr "common.yes"}}{{else}}{{.Tr "common.no"}}{{end}}</code></dd>
+    <dt>{{.Tr "deployments.last_status"}}</dt>
+    <dd>
+      {{if .Data.LastStatus}}
+      <code title="{{if .Data.LastError}}{{.Data.LastError}}{{else}}{{.Tr (printf "deployments.status_%s" .Data.LastStatus)}}{{end}}">{{.Tr (printf "deployments.status_%s" .Data.LastStatus)}}</code>
+      {{else}}<code>—</code>{{end}}
+    </dd>
+    <dt>{{.Tr "deployments.last_run"}}</dt>
+    <dd><code>{{localDatePtr .Data.LastRunAt}}</code></dd>
+  </dl>
+
+  {{if eq $d.TargetType "ssh"}}
+  <h2>{{.Tr "deployments.group_ssh"}}</h2>
+  <dl class="details">
+    <dt>{{.Tr "deployments.host"}}</dt>
+    <dd><code>{{.Data.Config.host}}</code></dd>
+    <dt>{{.Tr "deployments.port"}}</dt>
+    <dd><code>{{.Data.Config.port}}</code></dd>
+    <dt>{{.Tr "deployments.user"}}</dt>
+    <dd><code>{{.Data.Config.user}}</code></dd>
+    <dt>{{.Tr "deployments.remote_cert"}}</dt>
+    <dd><code>{{.Data.Config.remote_cert}}</code></dd>
+    <dt>{{.Tr "deployments.remote_key"}}</dt>
+    <dd><code>{{.Data.Config.remote_key}}</code></dd>
+    <dt>{{.Tr "deployments.remote_chain"}}</dt>
+    <dd><code>{{if .Data.Config.remote_chain}}{{.Data.Config.remote_chain}}{{else}}—{{end}}</code></dd>
+    <dt>{{.Tr "deployments.pre_commands"}}</dt>
+    <dd><code>{{commandLinesJSON .Data.Config.pre_commands}}</code></dd>
+    <dt>{{.Tr "deployments.post_commands"}}</dt>
+    <dd><code>{{commandLinesJSON .Data.Config.post_commands}}</code></dd>
+  </dl>
+  {{else if eq $d.TargetType "s3"}}
+  <h2>{{.Tr "deployments.group_s3"}}</h2>
+  <dl class="details">
+    <dt>{{.Tr "deployments.endpoint"}}</dt><dd><code>{{.Data.Config.endpoint}}</code></dd>
+    <dt>{{.Tr "deployments.region"}}</dt><dd><code>{{.Data.Config.region}}</code></dd>
+    <dt>{{.Tr "deployments.bucket"}}</dt><dd><code>{{.Data.Config.bucket}}</code></dd>
+    <dt>{{.Tr "deployments.prefix"}}</dt><dd><code>{{.Data.Config.prefix}}</code></dd>
+  </dl>
+  {{else if eq $d.TargetType "webhook"}}
+  <h2>{{.Tr "deployments.group_webhook"}}</h2>
+  <dl class="details">
+    <dt>{{.Tr "deployments.url"}}</dt><dd><code>{{.Data.Config.url}}</code></dd>
+    <dt>{{.Tr "deployments.webhook_format"}}</dt><dd><code>{{.Data.Config.format}}</code></dd>
+  </dl>
+  {{end}}
+</section>
+
+<section class="card">
+  <div class="card-head audit-head">
+    <h2>{{.Tr "deployments.runs"}}</h2>
+    <form method="get" action="/deployments/{{$d.ID}}" class="audit-filter">
+      <input type="hidden" name="audit_from" value="{{.Data.AuditFrom}}">
+      <input type="hidden" name="audit_to" value="{{.Data.AuditTo}}">
+      <label><span>{{.Tr "audit.from"}}</span><input type="date" name="runs_from" value="{{.Data.RunsFrom}}"></label>
+      <label><span>{{.Tr "audit.to"}}</span><input type="date" name="runs_to" value="{{.Data.RunsTo}}"></label>
+    </form>
+    <a class="icon-btn" href="/deployments/{{$d.ID}}/runs.csv?runs_from={{.Data.RunsFrom}}&amp;runs_to={{.Data.RunsTo}}"
+       aria-label="{{.Tr "deployments.export_runs"}}" title="{{.Tr "deployments.export_runs"}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10l-4-4-1.4 1.4L12 16l5.4-5.6L16 9l-4 4V3h0zM5 18v2h14v-2H5z"/></svg>
+    </a>
+  </div>
+  {{if .Data.Runs}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{.Tr "deployments.last_status"}}</th><th>{{.Tr "deployments.last_run"}}</th><th>{{.Tr "deployments.message"}}</th></tr></thead>
+      <tbody>
+        {{range .Data.Runs}}
+        <tr>
+          <td><span class="badge status-badge">{{$.Tr (printf "deployments.status_%s" .Status)}}</span></td>
+          <td>{{localDatePtr .FinishedAt}}</td>
+          <td class="muted">{{.Message}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "deployments.no_runs"}}</p>
+  {{end}}
+</section>
+
+<section class="card">
+  <div class="card-head audit-head">
+    <h2>{{.Tr "deployments.audit"}}</h2>
+    <form method="get" action="/deployments/{{$d.ID}}" class="audit-filter">
+      <input type="hidden" name="runs_from" value="{{.Data.RunsFrom}}">
+      <input type="hidden" name="runs_to" value="{{.Data.RunsTo}}">
+      <label><span>{{.Tr "audit.from"}}</span><input type="date" name="audit_from" value="{{.Data.AuditFrom}}"></label>
+      <label><span>{{.Tr "audit.to"}}</span><input type="date" name="audit_to" value="{{.Data.AuditTo}}"></label>
+    </form>
+    <a class="icon-btn" href="/deployments/{{$d.ID}}/audit.csv?audit_from={{.Data.AuditFrom}}&amp;audit_to={{.Data.AuditTo}}"
+       aria-label="{{.Tr "audit.export_csv"}}" title="{{.Tr "audit.export_csv"}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10l-4-4-1.4 1.4L12 16l5.4-5.6L16 9l-4 4V3h0zM5 18v2h14v-2H5z"/></svg>
+    </a>
+  </div>
+  {{if .Data.Audit}}
+  <div class="table-wrap audit-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="audit-time">{{.Tr "audit.created"}} ({{.Data.AuditZone}})</th>
+          <th>{{.Tr "audit.ip"}}</th>
+          <th>{{.Tr "audit.action"}}</th>
+          <th>{{.Tr "audit.actor"}}</th>
+          <th>{{.Tr "audit.details"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Audit}}
+        <tr>
+          <td class="audit-time"><span>{{.CreatedDate}}</span><br><span class="muted">{{.CreatedTime}}</span></td>
+          <td><code>{{.IP}}</code></td>
+          <td>{{.ActionLabel}}</td>
+          <td>{{.ActorLabel}}</td>
+          <td><code>{{.Details}}</code></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "certificate.audit_empty"}}</p>
+  {{end}}
+</section>
+{{end}}

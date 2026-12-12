@@ -1,0 +1,90 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.delivery.ssh_keys"}}</h1>
+    <p class="muted">{{.Tr "deployments.ssh_keys_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{.Tr "deployments.ssh_keys_title"}}</h2>
+          <p class="muted">{{.Tr "deployments.ssh_keys_hint"}}</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-dialog-open="ssh-key-dialog">{{.Tr "deployments.add"}}</button>
+      </div>
+      {{if .Data.SSHKeys}}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{.Tr "deployments.name"}}</th><th>{{.Tr "deployments.ssh_public_key"}}</th><th>{{.Tr "tokens.created"}}</th><th class="right">{{.Tr "common.actions"}}</th></tr></thead>
+          <tbody>
+            {{range .Data.SSHKeys}}
+            <tr>
+              <td>{{.Name}}</td>
+              <td><code>{{.PublicKey}}</code></td>
+              <td class="muted">{{date .CreatedAt}}</td>
+              <td class="right">
+                {{if .PublicKey}}
+                <button type="button" class="icon-btn js-copy-text"
+                        data-copy-value="{{.PublicKey}}"
+                        data-copy-label="{{$.Tr "common.copy_public_key"}}"
+                        data-copied-label="{{$.Tr "common.copied"}}"
+                        aria-label="{{$.Tr "common.copy_public_key"}}" title="{{$.Tr "common.copy_public_key"}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3h8a2 2 0 0 1 2 2v12h-2V5H9V3zm-2 4h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h8V9H7z"/></svg>
+                </button>
+                {{end}}
+                <form method="post" action="/settings/delivery/ssh-keys/{{.ID}}/delete" class="inline-form"
+                      data-confirm="{{$.Tr "deployments.delete_confirm"}}">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <button type="submit" class="icon-btn icon-btn-danger" aria-label="{{$.Tr "common.delete"}}" title="{{$.Tr "common.delete"}}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="empty">{{.Tr "settings.delivery.no_ssh_keys"}}</p>
+      {{end}}
+
+      <dialog id="ssh-key-dialog" class="dialog">
+        <form method="post" action="/settings/delivery/ssh-keys" class="form">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <h2>{{.Tr "deployments.ssh_keys_title"}}</h2>
+          <label>
+            <span>{{.Tr "deployments.name"}}</span>
+            <input type="text" name="name" maxlength="128" required>
+          </label>
+          <label>
+            <span>{{.Tr "deployments.ssh_private_key"}}</span>
+            <textarea name="private_key" rows="3" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+          </label>
+          <label>
+            <span>{{.Tr "deployments.ssh_password"}}</span>
+            <input type="password" name="password" autocomplete="new-password">
+          </label>
+          <label>
+            <span>{{.Tr "deployments.ssh_public_key"}}</span>
+            <textarea name="public_key" rows="2" autocomplete="off" placeholder="ssh-ed25519 AAAA..."></textarea>
+            <small>{{.Tr "deployments.ssh_public_key_hint"}}</small>
+          </label>
+          <div class="actions">
+            <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "deployments.cancel"}}</button>
+            <button type="submit" class="btn btn-primary">{{.Tr "deployments.add"}}</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,270 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.members"}}</p>
+    <h1>{{.Tr "members.heading"}}</h1>
+    <p class="muted">{{.Tr "members.subtitle"}}</p>
+  </div>
+  {{if .Data.CanAddMember}}
+  <div class="actions">
+    <button type="button" class="btn btn-primary" data-dialog-open="member-add-dialog">{{.Tr "members.add_user"}}</button>
+    <button type="button" class="btn btn-primary" data-dialog-open="member-invite-dialog">{{.Tr "members.invite_user"}}</button>
+  </div>
+  {{end}}
+</section>
+
+{{if .Data.InviteEmail}}
+<div class="alert" role="alert">
+  <div>
+    <strong>{{if .Data.InvitePending}}{{.Tr "members.invite_pending_title"}}{{else}}{{.Tr "members.user_not_found_title"}}{{end}}</strong>
+    <p class="muted">{{if .Data.InvitePending}}{{.Tr "members.invite_pending_hint"}}{{else}}{{.Tr "members.user_not_found_hint"}}{{end}}</p>
+  </div>
+  {{if not .Data.InvitePending}}
+  <div class="actions">
+    <button type="button" class="btn btn-primary" data-dialog-open="member-invite-dialog">{{.Tr "members.invite_this_user"}}</button>
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+{{template "settings_shell_start" .}}
+{{if .Data.InviteLink}}
+<section class="card">
+  <h2>{{.Tr "members.invite_link"}}</h2>
+  <p class="muted">{{.Tr "members.link_hint"}}</p>
+  <p><code>{{.Data.InviteLink}}</code></p>
+</section>
+{{end}}
+
+<section class="card">
+  <h2>{{.Tr "members.users"}}</h2>
+  {{if .Data.MemberUsers}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "members.user"}}</th>
+          <th>{{.Tr "members.organization"}}</th>
+          <th>{{.Tr "members.roles_scope"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.MemberUsers}}
+        <tr>
+          <td>
+            <strong>{{.DisplayName}}</strong>
+            <div class="muted"><code>{{.Email}}</code></div>
+          </td>
+          <td>{{range $i, $org := .OrgNames}}{{if $i}}, {{end}}{{$org}}{{end}}</td>
+          <td>
+            <div class="member-memberships">
+              {{range .Memberships}}
+              {{$row := .}}
+              <div class="member-membership">
+                <span class="badge">{{$.Tr .RoleKey}}</span>
+                <span class="muted">{{.OrgName}} · {{if eq .Target "org"}}{{$.Tr "members.scope_org"}}{{else}}{{.Scope}}{{end}}</span>
+                {{if .CanChange}}
+                <form method="post" action="/settings/users/members" class="inline-form">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="org_id" value="{{.OrgID}}">
+                  <input type="hidden" name="target" value="{{.Target}}">
+                  {{if .TeamID}}<input type="hidden" name="team_id" value="{{.TeamID}}">{{end}}
+                  <input type="hidden" name="email" value="{{.Email}}">
+                  <select name="role">
+                    {{if eq .Target "org"}}
+                    {{range $.Data.OrgRoles}}
+                    <option value="{{.Value}}" {{if eq .Value $row.Role}}selected{{end}}>{{$.Tr .Key}}</option>
+                    {{end}}
+                    {{else}}
+                    {{range $.Data.TeamRoles}}
+                    <option value="{{.Value}}" {{if eq .Value $row.Role}}selected{{end}}>{{$.Tr .Key}}</option>
+                    {{end}}
+                    {{end}}
+                  </select>
+                  <button type="submit" class="btn btn-ghost">{{$.Tr "members.change_role"}}</button>
+                </form>
+                {{end}}
+                {{if .CanRemove}}
+                <form method="post" action="/settings/users/members/{{.UserID}}/delete" class="inline-form"
+                      data-confirm="{{$.Tr "members.remove_confirm"}}">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="org_id" value="{{.OrgID}}">
+                  <input type="hidden" name="target" value="{{.Target}}">
+                  {{if .TeamID}}<input type="hidden" name="team_id" value="{{.TeamID}}">{{end}}
+                  <button type="submit" class="btn btn-ghost">{{$.Tr "members.remove"}}</button>
+                </form>
+                {{end}}
+              </div>
+              {{end}}
+            </div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "members.org_empty"}}</p>
+  {{end}}
+</section>
+
+{{if .Data.Invitations}}
+<section class="card">
+  <h2>{{.Tr "members.pending"}}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "members.email"}}</th>
+          <th>{{.Tr "members.role"}}</th>
+          <th>{{.Tr "members.organization"}}</th>
+          <th>{{.Tr "members.team"}}</th>
+          <th>{{.Tr "members.expires"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Invitations}}
+        <tr>
+          <td><code>{{.Email}}</code></td>
+          <td><span class="badge">{{$.Tr .RoleKey}}</span></td>
+          <td>{{.OrgName}}</td>
+          <td>{{if .TeamName}}{{.TeamName}}{{else}}—{{end}}</td>
+          <td>{{date .ExpiresAt}}</td>
+          <td class="right">
+            <form method="post" action="/settings/users/members/invitations/{{.ID}}/resend" class="inline-form">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <input type="hidden" name="org_id" value="{{.OrgID}}">
+              <button type="submit" class="icon-btn" title="{{$.Tr "members.resend_invitation"}}" aria-label="{{$.Tr "members.resend_invitation"}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+              </button>
+            </form>
+            <form method="post" action="/settings/users/members/invitations/{{.ID}}/remove" class="inline-form">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <input type="hidden" name="org_id" value="{{.OrgID}}">
+              <button type="submit" class="icon-btn icon-btn-danger" title="{{$.Tr "members.revoke"}}" aria-label="{{$.Tr "members.revoke"}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}
+
+{{if .Data.CanAddMember}}
+<dialog id="member-add-dialog" class="dialog">
+  <form method="post" action="/settings/users/members" class="form" data-member-form>
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2>{{.Tr "members.add_user"}}</h2>
+    <p class="muted">{{.Tr "members.add_hint"}}</p>
+    <label>
+      <span>{{.Tr "members.target"}}</span>
+      <select name="target" data-member-target>
+        {{if .Data.CanManageOrg}}<option value="org" {{if eq .Data.InviteTarget "org"}}selected{{end}}>{{.Tr "members.target_org"}}</option>{{end}}
+        {{if .Data.ManageableTeams}}<option value="team" {{if eq .Data.InviteTarget "team"}}selected{{end}}>{{.Tr "members.target_team"}}</option>{{end}}
+      </select>
+    </label>
+    <label data-org-field>
+      <span>{{.Tr "members.organization"}}</span>
+      <select name="org_id" data-member-org>
+        {{range .Data.Organizations}}
+        <option value="{{.ID}}" {{if eq .ID $.Data.Selected.ID}}selected{{end}}>{{.Name}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-team-field {{if .Data.CanManageOrg}}hidden{{end}}>
+      <span>{{.Tr "members.team"}}</span>
+      <select name="team_id" data-member-team {{if .Data.CanManageOrg}}disabled{{end}}>
+        {{range .Data.ManageableTeams}}
+        <option value="{{.ID}}" data-org-id="{{.OrgID}}" {{if eq .ID.String $.Data.InviteTeamID}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-org-role {{if not .Data.CanManageOrg}}hidden{{end}}>
+      <span>{{.Tr "members.role"}}</span>
+      <select name="role" data-org-role-select {{if not .Data.CanManageOrg}}disabled{{end}}>
+        {{range .Data.OrgRoles}}
+        <option value="{{.Value}}" {{if eq .Value $.Data.InviteRole}}selected{{end}}>{{$.Tr .Key}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-team-role {{if .Data.CanManageOrg}}hidden{{end}}>
+      <span>{{.Tr "members.role"}}</span>
+      <select name="role" data-team-role-select {{if .Data.CanManageOrg}}disabled{{end}}>
+        {{range .Data.TeamRoles}}
+        <option value="{{.Value}}" {{if eq .Value $.Data.InviteRole}}selected{{end}}>{{$.Tr .Key}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>
+      <span>{{.Tr "members.email"}}</span>
+      <input type="email" name="email" placeholder="user@example.com" value="{{.Data.InviteEmail}}" required>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "members.add"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="member-invite-dialog" class="dialog">
+  <form method="post" action="/settings/users/members/invitations" class="form" data-member-form>
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2>{{.Tr "members.invite_user_title"}}</h2>
+    <p class="muted">{{.Tr "members.invite_hint"}}</p>
+    <label>
+      <span>{{.Tr "members.target"}}</span>
+      <select name="target" data-member-target>
+        {{if .Data.CanManageOrg}}<option value="org" {{if eq .Data.InviteTarget "org"}}selected{{end}}>{{.Tr "members.target_org"}}</option>{{end}}
+        {{if .Data.ManageableTeams}}<option value="team" {{if eq .Data.InviteTarget "team"}}selected{{end}}>{{.Tr "members.target_team"}}</option>{{end}}
+      </select>
+    </label>
+    <label data-org-field>
+      <span>{{.Tr "members.organization"}}</span>
+      <select name="org_id" data-member-org>
+        {{range .Data.Organizations}}
+        <option value="{{.ID}}" {{if eq .ID $.Data.Selected.ID}}selected{{end}}>{{.Name}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-team-field {{if .Data.CanManageOrg}}hidden{{end}}>
+      <span>{{.Tr "members.team"}}</span>
+      <select name="team_id" data-member-team {{if .Data.CanManageOrg}}disabled{{end}}>
+        {{range .Data.ManageableTeams}}
+        <option value="{{.ID}}" data-org-id="{{.OrgID}}" {{if eq .ID.String $.Data.InviteTeamID}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-org-role {{if not .Data.CanManageOrg}}hidden{{end}}>
+      <span>{{.Tr "members.role"}}</span>
+      <select name="role" data-org-role-select {{if not .Data.CanManageOrg}}disabled{{end}}>
+        {{range .Data.OrgRoles}}
+        <option value="{{.Value}}" {{if eq .Value $.Data.InviteRole}}selected{{end}}>{{$.Tr .Key}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-team-role {{if .Data.CanManageOrg}}hidden{{end}}>
+      <span>{{.Tr "members.role"}}</span>
+      <select name="role" data-team-role-select {{if .Data.CanManageOrg}}disabled{{end}}>
+        {{range .Data.TeamRoles}}
+        <option value="{{.Value}}" {{if eq .Value $.Data.InviteRole}}selected{{end}}>{{$.Tr .Key}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>
+      <span>{{.Tr "members.email"}}</span>
+      <input type="email" name="email" placeholder="user@example.com" value="{{.Data.InviteEmail}}" required>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "members.invite_submit"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{template "settings_shell_end" .}}
+{{end}}

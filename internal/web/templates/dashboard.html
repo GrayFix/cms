@@ -1,0 +1,111 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.dashboard"}}</p>
+    <h1>{{.Tr "dashboard.heading"}}</h1>
+    <p class="muted">{{printf (.Tr "dashboard.welcome") .User.DisplayName}} — {{.Tr "dashboard.subtitle"}}</p>
+  </div>
+</section>
+
+<section class="stats">
+  <article class="card stat">
+    <span class="stat-label">{{.Tr "dashboard.organizations"}}</span>
+    <strong class="stat-value">{{.Data.OrgCount}}</strong>
+    <p class="muted">{{.Tr "dashboard.orgs_hint"}}</p>
+    <a class="text-link" href="/organizations">{{.Tr "dashboard.open_orgs"}} →</a>
+  </article>
+  <article class="card stat">
+    <span class="stat-label">{{.Tr "dashboard.teams"}}</span>
+    <strong class="stat-value">{{.Data.TeamCount}}</strong>
+    <p class="muted">{{.Tr "dashboard.teams_hint"}}</p>
+  </article>
+  <article class="card stat">
+    <span class="stat-label">{{.Tr "dashboard.issued"}}</span>
+    <strong class="stat-value">{{.Data.CertCount}}</strong>
+    <p class="muted">{{.Tr "dashboard.issued_hint"}}</p>
+    <a class="text-link" href="/certificates">{{.Tr "dashboard.open_certificates"}} →</a>
+  </article>
+  <article class="card stat">
+    <span class="stat-label">{{.Tr "dashboard.expiring30"}}</span>
+    <strong class="stat-value">{{.Data.Stats.Expiring30}}</strong>
+    <p class="muted">{{.Tr "dashboard.expiring30_hint"}}</p>
+    <a class="text-link" href="/certificates">{{.Tr "dashboard.open_certificates"}} →</a>
+  </article>
+  <article class="card stat">
+    <span class="stat-label">{{.Tr "dashboard.expiring7"}}</span>
+    <strong class="stat-value">{{.Data.Stats.Expiring7}}</strong>
+    <p class="muted">{{.Tr "dashboard.expiring7_hint"}}</p>
+    <a class="text-link" href="/settings/monitoring/notifications?kind=expiry">{{.Tr "dashboard.open_alerts"}} →</a>
+  </article>
+  <article class="card stat">
+    <span class="stat-label">{{.Tr "dashboard.probe_errors"}}</span>
+    <strong class="stat-value">{{.Data.Stats.ProbeErrors}}</strong>
+    <p class="muted">{{.Tr "dashboard.probe_errors_hint"}}</p>
+    <a class="text-link" href="/settings/monitoring/probes">{{.Tr "dashboard.open_probes"}} →</a>
+  </article>
+  <article class="card stat">
+    <span class="stat-label">{{.Tr "dashboard.open_alerts"}}</span>
+    <strong class="stat-value">{{.Data.Stats.OpenAlerts}}</strong>
+    <p class="muted">{{.Tr "dashboard.open_alerts_hint"}}</p>
+    <a class="text-link" href="/settings/monitoring/notifications">{{.Tr "dashboard.open_alerts"}} →</a>
+  </article>
+</section>
+
+<section class="card">
+  <h2>{{.Tr "dashboard.nearest_expirations"}}</h2>
+  {{if .Data.Stats.Nearest}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "certificate.domains"}}</th>
+          <th>{{.Tr "certificate.org"}}</th>
+          <th>{{.Tr "certificate.not_after"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Stats.Nearest}}
+        <tr>
+          <td><a class="text-link" href="/certificates/{{.ID}}">{{.PrimaryDomain}}</a></td>
+          <td>{{.OrgName}}</td>
+          <td class="muted">{{date .NotAfter.Time}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "dashboard.no_expirations"}}</p>
+  {{end}}
+</section>
+
+<section class="card">
+  <h2>{{.Tr "dashboard.recent_alerts"}}</h2>
+  {{if .Data.Stats.RecentAlerts}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "alerts.created"}}</th>
+          <th>{{.Tr "alerts.organization"}}</th>
+          <th>{{.Tr "alerts.kind"}}</th>
+          <th>{{.Tr "alerts.message"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Stats.RecentAlerts}}
+        <tr>
+          <td class="muted">{{date .CreatedAt.Time}}</td>
+          <td>{{.OrgName}}</td>
+          <td><span class="badge">{{.Kind}}</span></td>
+          <td>{{.Message}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "dashboard.no_alerts"}}</p>
+  {{end}}
+</section>
+{{end}}

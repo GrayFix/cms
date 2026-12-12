@@ -1,0 +1,306 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><a class="text-link" href="/certificates">{{.Tr "nav.certificates"}}</a></p>
+    <h1>{{.Data.Certificate.Certificate.PrimaryDomain}}</h1>
+    <p class="muted">{{.Tr "certificate.subtitle"}}</p>
+  </div>
+  <div class="actions">
+    {{if .Data.Imported}}<span class="badge">{{.Tr "certificate.imported"}}</span>{{end}}
+    <span class="badge">{{.Tr (printf "status.%s" .Data.Certificate.Certificate.Status)}}</span>
+  </div>
+</section>
+
+<div class="split split-stretch">
+  <section class="card">
+    <div class="detail-head">
+      <h2>{{.Tr "certificate.details"}}</h2>
+      <div class="detail-actions">
+      {{if and (ne .Data.Certificate.Certificate.Status "revoked") (not .Data.Imported)}}
+      <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/renew" class="inline-form js-renew" data-renew-early="{{if .Data.RenewalTooEarly}}true{{else}}false{{end}}">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="icon-btn" aria-label="{{.Tr "certificate.renew"}}" title="{{.Tr "certificate.renew"}}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+        </button>
+      </form>
+      {{end}}
+      {{if eq .Data.Certificate.Certificate.Status "revoked"}}
+      <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/reissue" class="inline-form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit" class="icon-btn" aria-label="{{.Tr "certificate.reissue"}}" title="{{.Tr "certificate.reissue"}}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5a7 7 0 0 1 6.7 9h-2.1A5 5 0 1 0 12 17v-3l-4 3 4 3v-1a7 7 0 1 1 0-14z"/></svg>
+        </button>
+      </form>
+      {{end}}
+      {{if and (or (eq .Data.Certificate.Certificate.Status "active") (eq .Data.Certificate.Certificate.Status "expiring")) (not .Data.Imported)}}
+        {{if .Data.Paused}}
+        <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/resume" class="inline-form">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button type="submit" class="icon-btn" aria-label="{{.Tr "certificate.resume"}}" title="{{.Tr "certificate.resume"}}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+          </button>
+        </form>
+        {{else}}
+        <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/pause" class="inline-form">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button type="submit" class="icon-btn" aria-label="{{.Tr "certificate.pause"}}" title="{{.Tr "certificate.pause"}}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7V5zm6 0h4v14h-4V5z"/></svg>
+          </button>
+        </form>
+        {{end}}
+      {{end}}
+      {{if ne .Data.Certificate.Certificate.Status "revoked"}}
+      <button type="button" class="icon-btn icon-btn-danger js-revoke" aria-label="{{.Tr "certificate.revoke"}}" title="{{.Tr "certificate.revoke"}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6h-2V7zm0 8h2v2h-2v-2z"/></svg>
+      </button>
+      {{end}}
+      {{if .Data.Imported}}
+      <button type="button" class="icon-btn js-move" aria-label="{{.Tr "certificate.move"}}" title="{{.Tr "certificate.move"}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2zm2 5 4 3-4 3v-2H8v-2h4v-2z"/></svg>
+      </button>
+      {{end}}
+      <button type="button" class="icon-btn icon-btn-danger js-delete-cert" aria-label="{{.Tr "certificate.delete"}}" title="{{.Tr "certificate.delete"}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+      </button>
+      </div>
+    </div>
+    <dl class="details">
+      <dt>{{.Tr "certificate.team"}}</dt>
+      <dd><code>{{if .Data.Certificate.TeamPath}}{{.Data.Certificate.TeamPath}}{{else}}{{.Data.Certificate.Certificate.TeamID}}{{end}}</code></dd>
+
+      <dt>{{.Tr "certificate.domains"}}</dt>
+      <dd><code>{{.Data.Domains}}</code></dd>
+
+      <dt>{{.Tr "certificate.status"}}</dt>
+      <dd><code>{{.Tr (printf "status.%s" .Data.Certificate.Certificate.Status)}}</code></dd>
+
+      <dt>{{.Tr "certificate.source"}}</dt>
+      <dd><code>{{.Data.Certificate.Certificate.Source}}</code></dd>
+
+      <dt>{{.Tr "certificate.validation_types"}}</dt>
+      <dd><code>{{if .Data.Certificate.Certificate.ValidationType}}{{.Data.Certificate.Certificate.ValidationType}}{{else}}—{{end}}</code></dd>
+
+      <dt>{{.Tr "certificate.issuer"}}</dt>
+      <dd><code>{{if .Data.Certificate.IssuerName}}{{.Data.Certificate.IssuerName}}{{else}}—{{end}}</code></dd>
+
+      <dt>{{.Tr "certificate.serial"}}</dt>
+      <dd><code>{{if .Data.Certificate.Certificate.Serial}}{{.Data.Certificate.Certificate.Serial}}{{else}}—{{end}}</code></dd>
+
+      <dt>{{.Tr "certificate.windows_thumbprint"}}</dt>
+      <dd><code>{{if .Data.WindowsThumbprint}}{{.Data.WindowsThumbprint}}{{else}}—{{end}}</code></dd>
+
+      <dt>{{.Tr "certificate.thumbprint"}}</dt>
+      <dd><code>{{if .Data.Certificate.Certificate.FingerprintSha256}}{{upper .Data.Certificate.Certificate.FingerprintSha256}}{{else}}—{{end}}</code></dd>
+
+      <dt>{{.Tr "certificate.not_before"}}</dt>
+      <dd><code>{{localDatePtr .Data.NotBefore}}</code></dd>
+
+      <dt>{{.Tr "certificate.not_after"}}</dt>
+      <dd><code>{{localDatePtr .Data.NotAfter}}</code></dd>
+
+      <dt>{{.Tr "certificate.next_renewal"}}</dt>
+      <dd>
+        <code>{{localDatePtr .Data.NextRenewalAt}}</code>
+        {{if .Data.Paused}}<span class="badge">{{.Tr "certificate.paused"}}</span>{{end}}
+      </dd>
+
+      {{if .Data.RevokedAt}}
+      <dt>{{.Tr "certificate.revoked_at"}}</dt>
+      <dd><code>{{localDatePtr .Data.RevokedAt}}</code></dd>
+      <dt>{{.Tr "certificate.revoke_reason"}}</dt>
+      <dd><code>{{if .Data.Certificate.Certificate.RevokeReason}}{{.Data.Certificate.Certificate.RevokeReason}}{{else}}—{{end}}</code></dd>
+      {{end}}
+    </dl>
+  </section>
+
+  <div class="stack">
+  <section class="card">
+    <h2>{{.Tr "certificate.export"}}</h2>
+    {{if ne .Data.Certificate.Certificate.Status "revoked"}}
+    <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/export" class="form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>
+        <span>{{.Tr "certificate.export_format"}}</span>
+        <select name="format">
+          <option value="pem">pem (zip)</option>
+          <option value="pfx">pfx</option>
+          <option value="jks">jks</option>
+        </select>
+      </label>
+      <label>
+        <span>{{.Tr "certificate.export_password"}}</span>
+        <input type="password" name="password" minlength="8" autocomplete="new-password">
+        <small>{{.Tr "certificate.export_password_hint"}}</small>
+      </label>
+      <label>
+        <span>{{.Tr "certificate.export_alias"}}</span>
+        <input type="text" name="alias" maxlength="64" placeholder="cms">
+      </label>
+      <button type="submit" class="btn btn-primary">{{.Tr "certificate.export_submit"}}</button>
+    </form>
+    {{else}}
+    <p class="empty">{{.Tr "error.certificate_no_version"}}</p>
+    {{end}}
+  </section>
+
+  <section class="card">
+    <h2>{{.Tr "certificate.versions"}}</h2>
+    {{if .Data.Versions}}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{.Tr "certificate.version_created"}}</th>
+            <th>{{.Tr "certificate.version_current"}}</th>
+            <th class="right">{{.Tr "common.actions"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Data.Versions}}
+          <tr data-version-row>
+            <td class="muted">{{localDate .CreatedAt}}</td>
+            <td>{{if .Current}}{{$.Tr "common.yes"}}{{else}}{{$.Tr "common.no"}}{{end}}</td>
+            <td class="right">
+              <a class="icon-btn" href="/certificates/{{$.Data.Certificate.Certificate.ID}}/versions/{{.ID}}"
+                 aria-label="{{$.Tr "common.open"}}" title="{{$.Tr "common.open"}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9 4.5-10 7 1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>
+              </a>
+              <a class="icon-btn" href="/certificates/{{$.Data.Certificate.Certificate.ID}}/versions/{{.ID}}/download"
+                 aria-label="{{$.Tr "certificate.download"}}" title="{{$.Tr "certificate.download"}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10l-4-4-1.4 1.4L12 16l5.4-5.6L16 9l-4 4V3h0zM5 18v2h14v-2H5z"/></svg>
+              </a>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{if gt (len .Data.Versions) 5}}
+    <div class="pagination" id="versions-pagination">
+      <button type="button" class="icon-btn" id="versions-prev" aria-label="{{.Tr "certificate.versions_prev"}}" title="{{.Tr "certificate.versions_prev"}}">←</button>
+      <span id="versions-page-info" class="muted"></span>
+      <button type="button" class="icon-btn" id="versions-next" aria-label="{{.Tr "certificate.versions_next"}}" title="{{.Tr "certificate.versions_next"}}">→</button>
+    </div>
+    {{end}}
+    {{else}}
+    <p class="empty">{{.Tr "certificate.no_versions"}}</p>
+    {{end}}
+  </section>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head audit-head">
+    <h2>{{.Tr "certificate.audit"}}</h2>
+    <form method="get" action="/certificates/{{.Data.Certificate.Certificate.ID}}" class="audit-filter">
+      <label>
+        <span>{{.Tr "audit.from"}}</span>
+        <input type="date" name="audit_from" value="{{.Data.AuditFrom}}">
+      </label>
+      <label>
+        <span>{{.Tr "audit.to"}}</span>
+        <input type="date" name="audit_to" value="{{.Data.AuditTo}}">
+      </label>
+    </form>
+    <a class="icon-btn" href="/certificates/{{.Data.Certificate.Certificate.ID}}/audit.csv?audit_from={{.Data.AuditFrom}}&amp;audit_to={{.Data.AuditTo}}"
+       aria-label="{{.Tr "audit.export_csv"}}" title="{{.Tr "audit.export_csv"}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10l-4-4-1.4 1.4L12 16l5.4-5.6L16 9l-4 4V3h0zM5 18v2h14v-2H5z"/></svg>
+    </a>
+  </div>
+  {{if .Data.Audit}}
+  <div class="table-wrap audit-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="audit-time">{{.Tr "audit.created"}} ({{.Data.AuditZone}})</th>
+          <th>{{.Tr "audit.ip"}}</th>
+          <th>{{.Tr "audit.action"}}</th>
+          <th>{{.Tr "audit.actor"}}</th>
+          <th>{{.Tr "audit.details"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Audit}}
+        <tr>
+          <td class="audit-time"><span>{{.CreatedDate}}</span><br><span class="muted">{{.CreatedTime}}</span></td>
+          <td><code>{{.IP}}</code></td>
+          <td>{{.ActionLabel}}</td>
+          <td>{{.ActorLabel}}</td>
+          <td><code>{{.Details}}</code></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "certificate.audit_empty"}}</p>
+  {{end}}
+</section>
+
+<dialog id="renew-dialog" class="dialog" {{if .Data.RenewalWarning}}data-open="true"{{end}}>
+  <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/renew" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="force" value="1">
+    <h2>{{.Tr "certificate.renew_early_title"}}</h2>
+    <p class="muted">{{.Tr "error.renewal_too_early"}}</p>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "certificate.renew_force"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="revoke-dialog" class="dialog" {{if eq .Data.Action "revoke"}}data-open="true"{{end}}>
+  <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/revoke" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2>{{.Tr "certificate.revoke"}}</h2>
+    <p class="muted">{{.Tr "certificate.revoke_confirm"}}</p>
+    <label>
+      <span>{{.Tr "certificate.revoke_reason"}}</span>
+      <input type="text" name="reason" maxlength="512" placeholder="{{.Tr "certificate.revoke_reason_placeholder"}}">
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-danger">{{.Tr "certificate.revoke"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delete-cert-dialog" class="dialog" {{if eq .Data.Action "delete"}}data-open="true"{{end}}>
+  <h2>{{.Tr "certificate.delete"}}</h2>
+  <p class="muted">{{.Tr "error.certificate_not_deletable"}}</p>
+  {{if or (eq .Data.Certificate.Certificate.Status "revoked") (eq .Data.Certificate.Certificate.Status "expired")}}
+  <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/delete" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-danger">{{.Tr "certificate.delete"}}</button>
+    </div>
+  </form>
+  {{else}}
+  <div class="actions">
+    <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+  </div>
+  {{end}}
+</dialog>
+
+<dialog id="move-dialog" class="dialog" {{if eq .Data.Action "move"}}data-open="true"{{end}}>
+  <form method="post" action="/certificates/{{.Data.Certificate.Certificate.ID}}/move" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2>{{.Tr "certificate.move"}}</h2>
+    <p class="muted">{{.Tr "certificate.move_team_hint"}}</p>
+    <label>
+      <span>{{.Tr "certificate.move_team"}}</span>
+      <select name="team_id">
+        {{range .Data.MoveTeams}}
+        <option value="{{.ID}}" {{if eq .ID $.Data.Certificate.Certificate.TeamID}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "certificate.move"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

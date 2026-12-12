@@ -1,0 +1,32 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.general"}}</h1>
+    <p class="muted">{{.Tr "settings.general_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+{{if .Data.Restart}}<div class="alert" role="alert">{{.Tr "settings.restart"}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <section class="card">
+      <h2>{{.Tr "settings.public_base_url"}}</h2>
+      <p class="muted">{{.Tr "settings.public_base_url_hint"}}</p>
+      <form method="post" action="/settings/general" class="form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>
+          <span>{{.Tr "settings.public_base_url"}} <small class="muted">({{index .Data.State.Metadata.Sources "ui.public_base_url"}})</small></span>
+          <input type="url" name="public_base_url" value="{{.Data.Form.PublicBaseURL}}" placeholder="https://cms.example.com">
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">{{.Tr "settings.save"}}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{{end}}

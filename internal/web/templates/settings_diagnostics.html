@@ -1,0 +1,71 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.diagnostics"}}</h1>
+    <p class="muted">{{.Tr "settings.diagnostics_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+{{if .Data.Restart}}<div class="alert" role="alert">{{.Tr "settings.restart"}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <section class="card">
+      <h2>{{.Tr "settings.test_smtp"}}</h2>
+      <p class="muted">{{.Tr "settings.tests_hint"}}</p>
+      <form method="post" action="/settings/test/smtp" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/diagnostics">
+        <label>
+          <span>{{.Tr "settings.test_to"}}</span>
+          <input type="email" name="test_to" placeholder="ops@example.com">
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_smtp"}}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>{{.Tr "settings.test_oidc"}}</h2>
+      <p class="muted">{{.Tr "settings.tests_hint"}}</p>
+      <form method="post" action="/settings/test/oidc" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/diagnostics">
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_oidc"}}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>{{.Tr "settings.test_alert_webhook"}}</h2>
+      <p class="muted">{{.Tr "settings.tests_hint"}}</p>
+      <form method="post" action="/settings/test/webhook" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/diagnostics">
+        <input type="hidden" name="kind" value="alert">
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_alert_webhook"}}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>{{.Tr "settings.test_max_webhook"}}</h2>
+      <p class="muted">{{.Tr "settings.tests_hint"}}</p>
+      <form method="post" action="/settings/test/webhook" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/diagnostics">
+        <input type="hidden" name="kind" value="max">
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_max_webhook"}}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,56 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.pki"}}</h1>
+    <p class="muted">{{.Tr "settings.pki_hint"}}</p>
+  </div>
+</section>
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <p class="muted">{{.Tr "settings.org_scope"}}: {{len .Data.Organizations}}</p>
+    <section class="settings-grid">
+      <a class="card settings-card" href="/settings/pki/issuers">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/pki.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status is-neutral">{{printf (.Tr "settings.pki.issuers_count") .Data.IssuersCount}}</span>
+        </div>
+        <h2>{{.Tr "settings.pki.issuers"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.pki.issuers_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.pki.issuers_count") .Data.IssuersCount}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+        </div>
+      </a>
+
+      <a class="card settings-card" href="/settings/pki/accounts">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/access.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status is-neutral">{{printf (.Tr "settings.pki.accounts_count") .Data.AccountsCount}}</span>
+        </div>
+        <h2>{{.Tr "settings.pki.accounts"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.pki.accounts_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.pki.accounts_count") .Data.AccountsCount}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+        </div>
+      </a>
+
+      <a class="card settings-card" href="/settings/pki/domains">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/general.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status is-neutral">{{printf (.Tr "settings.pki.domains_count") .Data.DomainsCount}}</span>
+        </div>
+        <h2>{{.Tr "settings.pki.domains"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.pki.domains_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.pki.domains_count") .Data.DomainsCount}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+        </div>
+      </a>
+    </section>
+  </div>
+</div>
+{{end}}

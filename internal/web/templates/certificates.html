@@ -1,0 +1,122 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.certificates"}}</p>
+    <h1>{{.Tr "certificates.heading"}}</h1>
+    <p class="muted">{{.Tr "certificates.subtitle"}}</p>
+  </div>
+  <div class="actions">
+    <span class="badge">{{printf (.Tr "certificates.count") .Data.Count}}</span>
+    <a class="btn btn-primary" href="/certificates/import">{{.Tr "certificates.import"}}</a>
+    <a class="btn btn-primary" href="/certificates/new">{{.Tr "certificates.create"}}</a>
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" action="/certificates" class="card-head filter-form">
+    <label class="search-field">
+      <span>{{.Tr "certificates.search"}}</span>
+      <input type="search" name="q" value="{{.Data.SearchFilter}}" placeholder="{{.Tr "certificates.search_placeholder"}}" autocomplete="off">
+    </label>
+    <label class="filter-field">
+      <span>{{.Tr "certificates.source"}}</span>
+      <select name="source">
+        <option value="">{{.Tr "certificates.all_sources"}}</option>
+        {{range .Data.SourceOptions}}
+        <option value="{{.}}" {{if eq . $.Data.SourceFilter}}selected{{end}}>{{.}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label class="filter-field">
+      <span>{{.Tr "certificate.status"}}</span>
+      <select name="status">
+        <option value="">{{.Tr "certificates.all_statuses"}}</option>
+        {{range .Data.StatusOptions}}
+        <option value="{{.}}" {{if eq . $.Data.StatusFilter}}selected{{end}}>{{$.Tr (printf "status.%s" .)}}</option>
+        {{end}}
+      </select>
+    </label>
+  </form>
+
+  {{if .Data.Certificates}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "certificate.domains"}}</th>
+          <th>{{.Tr "certificate.status"}}</th>
+          <th>{{.Tr "certificate.source"}}</th>
+          <th>{{.Tr "certificate.not_after"}}</th>
+          <th>{{.Tr "certificate.org"}}</th>
+          <th>{{.Tr "certificate.team"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Certificates}}
+        <tr>
+          <td><a class="text-link" href="/certificates/{{.ID}}">{{.Domains}}</a></td>
+          <td><span class="badge">{{$.Tr (printf "status.%s" .Status)}}</span></td>
+          <td><span class="badge">{{if .Source}}{{.Source}}{{else}}acme{{end}}</span></td>
+          <td class="muted">{{datePtr .NotAfter}}</td>
+          <td>{{.OrgName}}</td>
+          <td>{{.TeamName}}</td>
+          <td class="right">
+            <a class="icon-btn" href="/certificates/{{.ID}}" aria-label="{{$.Tr "common.open"}}" title="{{$.Tr "common.open"}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9 4.5-10 7 1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>
+            </a>
+            {{if and (or (eq .Status "active") (eq .Status "expiring")) (or (eq .Source "acme") (not .Source))}}
+              {{if .RenewalPaused}}
+              <form method="post" action="/certificates/{{.ID}}/resume" class="inline-form">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="icon-btn" aria-label="{{$.Tr "certificate.resume"}}" title="{{$.Tr "certificate.resume"}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+                </button>
+              </form>
+              {{else}}
+              <form method="post" action="/certificates/{{.ID}}/pause" class="inline-form">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="icon-btn" aria-label="{{$.Tr "certificate.pause"}}" title="{{$.Tr "certificate.pause"}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7V5zm6 0h4v14h-4V5z"/></svg>
+                </button>
+              </form>
+              {{end}}
+              <form method="post" action="/certificates/{{.ID}}/renew" class="inline-form">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button type="submit" class="icon-btn" aria-label="{{$.Tr "certificate.renew"}}" title="{{$.Tr "certificate.renew"}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+                </button>
+              </form>
+            {{end}}
+            {{if eq .Status "revoked"}}
+            <form method="post" action="/certificates/{{.ID}}/reissue" class="inline-form">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <button type="submit" class="icon-btn" aria-label="{{$.Tr "certificate.reissue"}}" title="{{$.Tr "certificate.reissue"}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5a7 7 0 0 1 6.7 9h-2.1A5 5 0 1 0 12 17v-3l-4 3 4 3v-1a7 7 0 1 1 0-14z"/></svg>
+              </button>
+            </form>
+            {{end}}
+            {{if ne .Status "revoked"}}
+            <a class="icon-btn icon-btn-danger" href="/certificates/{{.ID}}?action=revoke" aria-label="{{$.Tr "certificate.revoke"}}" title="{{$.Tr "certificate.revoke"}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6h-2V7zm0 8h2v2h-2v-2z"/></svg>
+            </a>
+            {{end}}
+            {{if eq .Source "import"}}
+            <a class="icon-btn" href="/certificates/{{.ID}}?action=move" aria-label="{{$.Tr "certificate.move"}}" title="{{$.Tr "certificate.move"}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2zm2 5 4 3-4 3v-2H8v-2h4v-2z"/></svg>
+            </a>
+            {{end}}
+            <a class="icon-btn icon-btn-danger" href="/certificates/{{.ID}}?action=delete" aria-label="{{$.Tr "common.delete"}}" title="{{$.Tr "common.delete"}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+            </a>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "certificates.empty"}}</p>
+  {{end}}
+</section>
+{{end}}

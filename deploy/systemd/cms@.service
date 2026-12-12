@@ -1,0 +1,45 @@
+[Unit]
+# Шаблонный юнит для нескольких реплик CMS на одном хосте:
+#   systemctl enable --now cms@a cms@b
+# Порт и прочие отличия задаются в /etc/cms/cms-a.env, /etc/cms/cms-b.env
+# (CMS_HTTP_ADDR=127.0.0.1:8081 и 127.0.0.1:8082). Перед nginx — upstream:
+#   upstream cms_backend { server 127.0.0.1:8081; server 127.0.0.1:8082; }
+# Лидеры (scheduler/probes/alerts) выбираются автоматически; worker работает
+# на всех репликах.
+Description=CMS Certificate Management Service (instance %i)
+Documentation=https://example.com/cms
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cms
+Group=cms
+EnvironmentFile=/etc/cms/cms.env
+EnvironmentFile=-/etc/cms/cms-%i.env
+Environment=CMS_INSTANCE_ID=%i
+ExecStart=/usr/local/bin/cms serve
+# SIGTERM: реплика отпускает лидерские блокировки, дожидается текущих итераций,
+# возвращает незавершённые задачи в queued и закрывает пул. Худший случай —
+# 15 с HTTP + 30 с ожидания callback + 30 с ожидания задач, поэтому таймаут 120 с.
+KillSignal=SIGTERM
+TimeoutStopSec=120s
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/cms
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

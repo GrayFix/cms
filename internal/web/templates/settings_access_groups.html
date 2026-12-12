@@ -1,0 +1,300 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.groups.heading"}}</h1>
+    <p class="muted">{{.Tr "settings.groups.subtitle"}}</p>
+  </div>
+</section>
+
+{{template "settings_shell_start" .}}
+<p class="muted">{{.Tr "settings.groups.adfs_hint"}}</p>
+{{if .Data.Saved}}<div class="alert is-success">{{.Tr "settings.groups.saved"}}</div>{{end}}
+{{if .Data.ErrorMessage}}<div class="alert is-error">{{.Data.ErrorMessage}}</div>{{end}}
+
+<nav class="settings-tabs" aria-label="{{.Tr "settings.groups.tabs"}}">
+  <a class="settings-tab{{if eq .Data.Tab "local"}} is-active{{end}}" href="/settings/access/groups?tab=local{{if .Data.Query}}&q={{urlquery .Data.Query}}{{end}}">{{.Tr "settings.groups.tab.local"}}</a>
+  <a class="settings-tab{{if eq .Data.Tab "domain"}} is-active{{end}}" href="/settings/access/groups?tab=domain{{if .Data.Query}}&q={{urlquery .Data.Query}}{{end}}">{{.Tr "settings.groups.tab.domain"}}</a>
+</nav>
+
+<form method="get" action="/settings/access/groups" class="form form-inline">
+  <input type="hidden" name="tab" value="{{.Data.Tab}}">
+  <label>
+    <span>{{.Tr "settings.groups.search"}}</span>
+    <input type="search" name="q" value="{{.Data.Query}}" placeholder="{{.Tr "settings.groups.search_placeholder"}}">
+  </label>
+  <button type="submit" class="btn">{{.Tr "settings.groups.search_submit"}}</button>
+</form>
+
+{{if eq .Data.Tab "local"}}
+<section class="card">
+  <div class="card-head">
+    <h2>{{.Tr "settings.groups.tab.local"}}</h2>
+    {{if .Data.CanCreate}}
+    <button type="button" class="btn btn-primary" data-dialog-open="group-create-dialog">{{.Tr "settings.groups.create"}}</button>
+    {{end}}
+  </div>
+  {{if .Data.LocalGroups}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "settings.groups.name"}}</th>
+          <th>{{.Tr "settings.groups.organization"}}</th>
+          <th>{{.Tr "settings.groups.grants"}}</th>
+          <th>{{.Tr "settings.groups.linked_domains"}}</th>
+          <th>{{.Tr "settings.groups.users"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.LocalGroups}}
+        {{$group := .}}
+        <tr>
+          <td>
+            <strong>{{.Name}}</strong>
+            {{if .Description}}<div class="muted">{{.Description}}</div>{{end}}
+          </td>
+          <td>{{if .OrgID}}{{.OrgName}}{{else}}<span class="badge">{{$.Tr "settings.groups.platform"}}</span>{{end}}</td>
+          <td>
+            <div class="group-grant-list">
+              {{range .Grants}}
+              <div class="group-grant">
+                <span class="badge">{{$.Tr (printf "role.%s" .Role)}}</span>
+                <span class="muted">{{if eq (printf "%s" .Scope) "platform"}}{{$.Tr "settings.groups.scope.platform"}}{{else if eq (printf "%s" .Scope) "team"}}{{.TeamName}}{{else}}{{.OrgName}}{{end}}</span>
+                {{if $group.CanManage}}
+                <form method="post" action="/settings/access/groups/local/{{$group.ID}}/grants/{{.ID}}/delete" class="inline-form">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="org_id" value="{{if $group.OrgID}}{{$group.OrgID}}{{end}}">
+                  <button type="submit" class="icon-btn icon-btn-danger" title="{{$.Tr "settings.groups.grant_remove"}}" aria-label="{{$.Tr "settings.groups.grant_remove"}}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+                  </button>
+                </form>
+                {{end}}
+              </div>
+              {{else}}
+              <span class="muted">{{$.Tr "settings.groups.no_grants"}}</span>
+              {{end}}
+            </div>
+              {{if .CanManage}}
+              <button type="button" class="btn btn-ghost" data-dialog-open="group-grant-{{.ID}}">{{$.Tr "settings.groups.grant_add"}}</button>
+              {{end}}
+          </td>
+          <td>
+            <div class="group-grant-list">
+              {{range .Links}}
+              <div class="group-grant">
+                <span>{{.DomainGroupName}}</span>
+                {{if $group.CanManage}}
+                <form method="post" action="/settings/access/groups/local/{{$group.ID}}/links/{{.DomainGroupID}}/delete" class="inline-form">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <input type="hidden" name="org_id" value="{{if $group.OrgID}}{{$group.OrgID}}{{end}}">
+                  <button type="submit" class="icon-btn icon-btn-danger" title="{{$.Tr "settings.groups.link_remove"}}" aria-label="{{$.Tr "settings.groups.link_remove"}}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+                  </button>
+                </form>
+                {{end}}
+              </div>
+              {{else}}
+              <span class="muted">{{$.Tr "settings.groups.no_links"}}</span>
+              {{end}}
+            </div>
+            {{if and .CanManage .LinkOptions}}
+            <button type="button" class="btn btn-ghost" data-dialog-open="group-link-{{.ID}}">{{$.Tr "settings.groups.link_add"}}</button>
+            {{end}}
+          </td>
+          <td>{{.UserCount}}</td>
+          <td class="right">
+            {{if .CanManage}}
+            <button type="button" class="btn btn-ghost" data-dialog-open="group-edit-{{.ID}}">{{$.Tr "common.edit"}}</button>
+            <form method="post" action="/settings/access/groups/local/{{.ID}}/delete" class="inline-form" data-confirm="{{$.Tr "settings.groups.delete_confirm"}}">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <input type="hidden" name="org_id" value="{{if .OrgID}}{{.OrgID}}{{end}}">
+              <button type="submit" class="btn btn-ghost">{{$.Tr "common.delete"}}</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "settings.groups.empty_local"}}</p>
+  {{end}}
+</section>
+
+{{if .Data.CanCreate}}
+<dialog id="group-create-dialog" class="dialog">
+  <form method="post" action="/settings/access/groups/local" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="q" value="{{.Data.Query}}">
+    <h2>{{.Tr "settings.groups.create"}}</h2>
+    <label>
+      <span>{{.Tr "settings.groups.name"}}</span>
+      <input type="text" name="name" maxlength="200" required>
+    </label>
+    <label>
+      <span>{{.Tr "settings.groups.description"}}</span>
+      <input type="text" name="description" maxlength="2000">
+    </label>
+    <label>
+      <span>{{.Tr "settings.groups.organization"}}</span>
+      <select name="org_id">
+        {{if .Data.IsPlatformAdmin}}<option value="">{{.Tr "settings.groups.platform_group"}}</option>{{end}}
+        {{range .Data.Organizations}}
+        <option value="{{.ID}}">{{.Name}}</option>
+        {{end}}
+      </select>
+    </label>
+    {{if .Data.IsPlatformAdmin}}<p class="muted">{{.Tr "settings.groups.platform_warning"}}</p>{{end}}
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "settings.groups.create_submit"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+
+{{range .Data.LocalGroups}}
+{{if .CanManage}}
+<dialog id="group-edit-{{.ID}}" class="dialog">
+  <form method="post" action="/settings/access/groups/local/{{.ID}}" class="form">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <input type="hidden" name="org_id" value="{{if .OrgID}}{{.OrgID}}{{end}}">
+    <input type="hidden" name="q" value="{{$.Data.Query}}">
+    <h2>{{$.Tr "settings.groups.edit"}}</h2>
+    <label>
+      <span>{{$.Tr "settings.groups.name"}}</span>
+      <input type="text" name="name" maxlength="200" value="{{.Name}}" required>
+    </label>
+    <label>
+      <span>{{$.Tr "settings.groups.description"}}</span>
+      <input type="text" name="description" maxlength="2000" value="{{.Description}}">
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{$.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{$.Tr "common.save"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="group-grant-{{.ID}}" class="dialog">
+  <form method="post" action="/settings/access/groups/local/{{.ID}}/grants" class="form" data-group-grant>
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <input type="hidden" name="org_id" value="{{if .OrgID}}{{.OrgID}}{{end}}">
+    <input type="hidden" name="q" value="{{$.Data.Query}}">
+    <h2>{{$.Tr "settings.groups.grant_add"}}</h2>
+    {{if .OrgID}}
+    <label>
+      <span>{{$.Tr "settings.groups.scope"}}</span>
+      <select name="scope" data-group-scope>
+        <option value="org">{{$.Tr "settings.groups.scope.org"}}</option>
+        <option value="team">{{$.Tr "settings.groups.scope.team"}}</option>
+      </select>
+    </label>
+    <label data-group-org-role>
+      <span>{{$.Tr "settings.groups.role"}}</span>
+      <select name="role" data-group-org-role-select>
+        {{range $.Data.OrgRoles}}
+        <option value="{{.Value}}">{{$.Tr .Key}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-group-team-field hidden>
+      <span>{{$.Tr "settings.groups.team"}}</span>
+      <select name="team_id" data-group-team-select disabled>
+        {{range .Teams}}
+        <option value="{{.ID}}">{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label data-group-team-role hidden>
+      <span>{{$.Tr "settings.groups.role"}}</span>
+      <select name="role" data-group-team-role-select disabled>
+        {{range $.Data.TeamRoles}}
+        <option value="{{.Value}}">{{$.Tr .Key}}</option>
+        {{end}}
+      </select>
+    </label>
+    {{else}}
+    <input type="hidden" name="scope" value="platform">
+    <input type="hidden" name="role" value="platform_admin">
+    <p class="alert is-warning">{{$.Tr "settings.groups.platform_grant_warning"}}</p>
+    {{end}}
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{$.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{$.Tr "settings.groups.grant_add"}}</button>
+    </div>
+  </form>
+</dialog>
+
+{{if .LinkOptions}}
+<dialog id="group-link-{{.ID}}" class="dialog">
+  <form method="post" action="/settings/access/groups/local/{{.ID}}/links" class="form">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <input type="hidden" name="org_id" value="{{if .OrgID}}{{.OrgID}}{{end}}">
+    <input type="hidden" name="q" value="{{$.Data.Query}}">
+    <h2>{{$.Tr "settings.groups.link_add"}}</h2>
+    <label>
+      <span>{{$.Tr "settings.groups.domain_group"}}</span>
+      <select name="domain_group_id" required>
+        {{range .LinkOptions}}
+        <option value="{{.ID}}">{{.Name}}</option>
+        {{end}}
+      </select>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{$.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{$.Tr "settings.groups.link_add"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{end}}
+{{end}}
+
+{{else}}
+<section class="card">
+  <h2>{{.Tr "settings.groups.tab.domain"}}</h2>
+  {{if .Data.DomainGroups}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "settings.groups.name"}}</th>
+          <th>{{.Tr "settings.groups.first_seen"}}</th>
+          <th>{{.Tr "settings.groups.last_seen"}}</th>
+          <th>{{.Tr "settings.groups.users"}}</th>
+          <th>{{.Tr "settings.groups.local_groups"}}</th>
+          <th>{{.Tr "settings.groups.status"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.DomainGroups}}
+        <tr>
+          <td><strong>{{.Name}}</strong></td>
+          <td>{{date .FirstSeenAt}}</td>
+          <td>{{date .LastSeenAt}}</td>
+          <td>{{.UserCount}}</td>
+          <td>
+            {{range .Links}}
+            <a href="/settings/access/groups?tab=local&q={{urlquery .LocalGroupName}}">{{.LocalGroupName}}</a>
+            {{else}}
+            <span class="muted">{{$.Tr "settings.groups.no_links"}}</span>
+            {{end}}
+          </td>
+          <td><span class="badge">{{$.Tr .StatusKey}}</span></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "settings.groups.empty_domain"}}</p>
+  {{end}}
+  <p class="muted">{{.Tr "settings.groups.adfs_hint"}}</p>
+</section>
+{{end}}
+{{template "settings_shell_end" .}}
+{{end}}

@@ -1,0 +1,73 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.channels"}}</h1>
+    <p class="muted">{{.Tr "settings.channels_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+{{if .Data.Restart}}<div class="alert" role="alert">{{.Tr "settings.restart"}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <section class="card">
+      <h2>{{.Tr "settings.channels"}}</h2>
+      <p class="muted">{{.Tr "settings.channels_hint"}}</p>
+      <form method="post" action="/settings/notifications" class="form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>
+          <span>{{.Tr "settings.alert_email_to"}} <small class="muted">({{index .Data.State.Metadata.Sources "alerts.email_to"}})</small></span>
+          <input type="text" name="alert_email_to" value="{{.Data.Form.AlertEmailTo}}" placeholder="ops@example.com, oncall@example.com">
+        </label>
+        <label>
+          <span>{{.Tr "settings.alert_webhook"}} <small class="muted">({{index .Data.State.Metadata.Sources "alerts.webhook_url"}})</small></span>
+          <input type="password" name="alert_webhook_url" value="" autocomplete="new-password"
+            placeholder="{{if .Data.State.Metadata.HasAlertWebhook}}{{.Tr "settings.secret.set"}}{{else}}{{.Tr "settings.secret.unset"}}{{end}}">
+          <small>{{.Tr "settings.secret.write_only"}}</small>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="clear_alert_webhook" value="1">
+          <span>{{.Tr "settings.clear_webhook"}}</span>
+        </label>
+        <label>
+          <span>{{.Tr "settings.max_webhook"}} <small class="muted">({{index .Data.State.Metadata.Sources "max.webhook_url"}})</small></span>
+          <input type="password" name="max_webhook_url" value="" autocomplete="new-password"
+            placeholder="{{if .Data.State.Metadata.HasMaxWebhook}}{{.Tr "settings.secret.set"}}{{else}}{{.Tr "settings.secret.unset"}}{{end}}">
+          <small>{{.Tr "settings.secret.write_only"}}</small>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="clear_max_webhook" value="1">
+          <span>{{.Tr "settings.clear_webhook"}}</span>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">{{.Tr "settings.save"}}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>{{.Tr "settings.tests"}}</h2>
+      <p class="muted">{{.Tr "settings.tests_hint"}}</p>
+      <form method="post" action="/settings/test/webhook" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/notifications">
+        <input type="hidden" name="kind" value="alert">
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_alert_webhook"}}</button>
+        </div>
+      </form>
+      <form method="post" action="/settings/test/webhook" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/notifications">
+        <input type="hidden" name="kind" value="max">
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_max_webhook"}}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{{end}}

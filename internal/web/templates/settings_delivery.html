@@ -1,0 +1,46 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.delivery"}}</h1>
+    <p class="muted">{{.Tr "settings.delivery_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+{{if .Data.Restart}}<div class="alert" role="alert">{{.Tr "settings.restart"}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <section class="card" id="limits">
+      <h2>{{.Tr "settings.delivery.limits"}}</h2>
+      <p class="muted">{{.Tr "settings.delivery_hint"}}</p>
+      <form method="post" action="/settings/delivery" class="form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>
+          <span>{{.Tr "settings.public_base_url"}} <small class="muted">({{index .Data.State.Metadata.Sources "ui.public_base_url"}})</small></span>
+          <input type="url" name="public_base_url" value="{{.Data.Form.PublicBaseURL}}" placeholder="https://cms.example.com">
+        </label>
+        <label>
+          <span>{{.Tr "settings.deploy_allowed_hosts"}} <small class="muted">({{index .Data.State.Metadata.Sources "deploy.allowed_hosts"}})</small></span>
+          <input type="text" name="deploy_allowed_hosts" value="{{.Data.Form.DeployAllowedHosts}}" placeholder="deploy.example.com, *.internal.example.com">
+          <small>{{.Tr "settings.deploy_allowed_hosts_hint"}}</small>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">{{.Tr "settings.save"}}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>{{.Tr "settings.delivery_catalogs"}}</h2>
+      <p class="muted">{{.Tr "settings.delivery_catalogs_hint"}}</p>
+      <div class="actions">
+        <a class="btn btn-secondary" href="/settings/delivery/ssh-keys">{{.Tr "settings.delivery.ssh_keys"}} · {{printf (.Tr "settings.ssh_keys_count") .Data.SSHKeysCount}}</a>
+        <a class="btn btn-secondary" href="/settings/delivery/ssh-locations">{{.Tr "settings.delivery.ssh_locations"}} · {{printf (.Tr "settings.ssh_locations_count") .Data.SSHLocationsCount}}</a>
+      </div>
+    </section>
+  </div>
+</div>
+{{end}}

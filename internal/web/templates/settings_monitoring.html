@@ -1,0 +1,56 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.monitoring"}}</h1>
+    <p class="muted">{{.Tr "settings.monitoring_hint"}}</p>
+  </div>
+</section>
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <p class="muted">{{.Tr "settings.org_scope"}}: {{len .Data.Organizations}}</p>
+    <section class="settings-grid">
+      <a class="card settings-card" href="/settings/monitoring/probes">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/monitoring.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status is-neutral">{{printf (.Tr "settings.monitoring.probes_count") .Data.ProbesCount}}</span>
+        </div>
+        <h2>{{.Tr "settings.monitoring.probes"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.monitoring.probes_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.monitoring.probes_count") .Data.ProbesCount}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+        </div>
+      </a>
+
+      <a class="card settings-card" href="/settings/monitoring/notifications">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/notifications.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status{{if .Data.OpenAlerts}} is-warn{{else}} is-ok{{end}}">{{printf (.Tr "settings.monitoring.open_count") .Data.OpenAlerts}}</span>
+        </div>
+        <h2>{{.Tr "settings.monitoring.notifications"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.monitoring.notifications_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.monitoring.open_count") .Data.OpenAlerts}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+        </div>
+      </a>
+
+      <div class="card settings-card settings-card-static">
+        <div class="settings-card-top">
+          <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/diagnostics.svg?v=20261211-3" alt="" width="21" height="21"></span>
+          <span class="settings-card-status{{if .Data.ProbeErrors}} is-warn{{else}} is-ok{{end}}">{{printf (.Tr "settings.monitoring.errors_count") .Data.ProbeErrors}}</span>
+        </div>
+        <h2>{{.Tr "settings.monitoring.errors"}}</h2>
+        <p class="settings-card-description">{{.Tr "settings.monitoring.errors_hint"}}</p>
+        <div class="settings-card-meta">
+          <span>{{printf (.Tr "settings.monitoring.errors_count") .Data.ProbeErrors}}</span>
+          <span class="settings-card-action">{{.Tr "settings.action.check"}}</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{{end}}

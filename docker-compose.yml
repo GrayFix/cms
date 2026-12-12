@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: cms
+      POSTGRES_DB: cms
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms -d cms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: .
+    # ENTRYPOINT образа — /cms, поэтому command содержит только аргументы.
+    command: ["migrate", "up"]
+    environment:
+      CMS_DB_DSN: postgres://cms:cms@postgres:5432/cms?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    build: .
+    command: ["serve"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CMS_HTTP_ADDR: ":8080"
+      CMS_DB_DSN: postgres://cms:cms@postgres:5432/cms?sslmode=disable
+      CMS_KEK_FILE: /secrets/kek.key
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./.secrets:/secrets:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  pebble:
+    image: letsencrypt/pebble:latest
+    command: pebble -config /test/config/pebble-config.json -strict
+    environment:
+      PEBBLE_VA_NOSLEEP: "1"
+    ports:
+      - "14000:14000"
+      - "15000:15000"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  pgdata:

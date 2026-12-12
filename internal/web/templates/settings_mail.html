@@ -1,0 +1,74 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.mail"}}</h1>
+    <p class="muted">{{.Tr "settings.mail_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+{{if .Data.Restart}}<div class="alert" role="alert">{{.Tr "settings.restart"}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <section class="card">
+      <h2>{{.Tr "settings.mail"}}</h2>
+      <p class="muted">{{.Tr "settings.mail_hint"}}</p>
+      <form method="post" action="/settings/mail" class="form">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>
+          <span>{{.Tr "settings.smtp_addr"}} <small class="muted">({{index .Data.State.Metadata.Sources "smtp.addr"}})</small></span>
+          <input type="text" name="smtp_addr" value="{{.Data.Form.SMTPAddr}}" placeholder="smtp.example.com:587">
+        </label>
+        <label>
+          <span>{{.Tr "settings.smtp_user"}} <small class="muted">({{index .Data.State.Metadata.Sources "smtp.user"}})</small></span>
+          <input type="text" name="smtp_user" value="{{.Data.Form.SMTPUser}}" autocomplete="off">
+        </label>
+        <label>
+          <span>{{.Tr "settings.smtp_password"}} <small class="muted">({{index .Data.State.Metadata.Sources "smtp.password"}})</small></span>
+          <input type="password" name="smtp_password" value="" autocomplete="new-password"
+            placeholder="{{if .Data.State.Metadata.HasSMTPPassword}}{{.Tr "settings.secret.set"}}{{else}}{{.Tr "settings.secret.unset"}}{{end}}">
+          <small>{{.Tr "settings.secret.write_only"}}</small>
+        </label>
+        <label>
+          <span>{{.Tr "settings.smtp_from"}} <small class="muted">({{index .Data.State.Metadata.Sources "smtp.from"}})</small></span>
+          <input type="email" name="smtp_from" value="{{.Data.Form.SMTPFrom}}" placeholder="cms@example.com">
+        </label>
+        <label>
+          <span>{{.Tr "settings.smtp_tls_mode"}}</span>
+          <select name="smtp_tls_mode">
+            <option value="starttls" {{if eq .Data.Form.SMTPTLSMode "starttls"}}selected{{end}}>starttls</option>
+            <option value="implicit" {{if eq .Data.Form.SMTPTLSMode "implicit"}}selected{{end}}>implicit (465)</option>
+            <option value="none" {{if eq .Data.Form.SMTPTLSMode "none"}}selected{{end}}>none (localhost)</option>
+          </select>
+        </label>
+        <label class="checkbox" title="{{.Tr "settings.smtp_insecure_skip_verify_hint"}}">
+          <input type="checkbox" name="smtp_insecure_skip_verify" value="1" {{if .Data.Form.SMTPInsecureSkipVerify}}checked{{end}}>
+          <span>{{.Tr "settings.smtp_insecure_skip_verify"}}</span>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">{{.Tr "settings.save"}}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>{{.Tr "settings.test_smtp_send"}}</h2>
+      <p class="muted">{{.Tr "settings.tests_hint"}}</p>
+      <form method="post" action="/settings/test/smtp" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/mail">
+        <label>
+          <span>{{.Tr "settings.test_to"}}</span>
+          <input type="email" name="test_to" placeholder="ops@example.com">
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_smtp_send"}}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{{end}}

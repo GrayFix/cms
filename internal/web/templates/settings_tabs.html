@@ -1,0 +1,9 @@
+{{define "settings_tabs"}}
+{{if .Tabs}}
+<nav class="settings-tabs" aria-label="{{.Tr "settings.tabs"}}">
+  {{range .Tabs}}
+  <a class="settings-tab{{if eq .Key $.ActiveTab}} is-active{{end}}" href="{{.Href}}">{{$.Tr .LabelKey}}</a>
+  {{end}}
+</nav>
+{{end}}
+{{end}}

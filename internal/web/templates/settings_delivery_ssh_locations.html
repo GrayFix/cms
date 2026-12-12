@@ -1,0 +1,92 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.delivery.ssh_locations"}}</h1>
+    <p class="muted">{{.Tr "deployments.ssh_locations_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{.Tr "deployments.ssh_locations_title"}}</h2>
+          <p class="muted">{{.Tr "deployments.ssh_locations_hint"}}</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-dialog-open="ssh-location-dialog">{{.Tr "deployments.add"}}</button>
+      </div>
+      {{if .Data.SSHLocations}}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{.Tr "deployments.name"}}</th><th>{{.Tr "deployments.remote_cert"}}</th><th class="right">{{.Tr "common.actions"}}</th></tr></thead>
+          <tbody>
+            {{range .Data.SSHLocations}}
+            <tr>
+              <td>{{.Name}}</td>
+              <td class="muted">{{.RemoteCert}}</td>
+              <td class="right">
+                <button type="button" class="icon-btn" data-dialog-open="ssh-location-edit-{{.ID}}"
+                        aria-label="{{$.Tr "deployments.edit"}}" title="{{$.Tr "deployments.edit"}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 17.2V20h2.8L18 8.8 15.2 6 4 17.2zM19.7 7.3a1 1 0 0 0 0-1.4l-1.6-1.6a1 1 0 0 0-1.4 0l-1.3 1.3L18.4 8l1.3-1.3z"/></svg>
+                </button>
+                <form method="post" action="/settings/delivery/ssh-locations/{{.ID}}/delete" class="inline-form"
+                      data-confirm="{{$.Tr "deployments.delete_confirm"}}">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <button type="submit" class="icon-btn icon-btn-danger" aria-label="{{$.Tr "common.delete"}}" title="{{$.Tr "common.delete"}}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="empty">{{.Tr "settings.delivery.no_ssh_locations"}}</p>
+      {{end}}
+
+      <dialog id="ssh-location-dialog" class="dialog">
+        <form method="post" action="/settings/delivery/ssh-locations" class="form">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <h2>{{.Tr "deployments.ssh_locations_title"}}</h2>
+          <label><span>{{.Tr "deployments.name"}}</span><input type="text" name="name" maxlength="128" required></label>
+          <label><span>{{.Tr "deployments.remote_cert"}}</span><input type="text" name="remote_cert" placeholder="/etc/nginx/ssl/site.crt" required></label>
+          <label><span>{{.Tr "deployments.remote_key"}}</span><input type="text" name="remote_key" placeholder="/etc/nginx/ssl/site.key" required></label>
+          <label><span>{{.Tr "deployments.remote_chain"}}</span><input type="text" name="remote_chain" placeholder="/etc/nginx/ssl/site-chain.pem"></label>
+          <label><span>{{.Tr "deployments.pre_commands"}}</span><textarea name="pre_commands" rows="2" placeholder="nginx -t"></textarea></label>
+          <label><span>{{.Tr "deployments.post_commands"}}</span><textarea name="post_commands" rows="2" placeholder="nginx -s reload"></textarea></label>
+          <div class="actions">
+            <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "deployments.cancel"}}</button>
+            <button type="submit" class="btn btn-primary">{{.Tr "deployments.add"}}</button>
+          </div>
+        </form>
+      </dialog>
+
+      {{range .Data.SSHLocations}}
+      <dialog id="ssh-location-edit-{{.ID}}" class="dialog">
+        <form method="post" action="/settings/delivery/ssh-locations/{{.ID}}/update" class="form">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <h2>{{$.Tr "deployments.edit"}}: {{.Name}}</h2>
+          <label><span>{{$.Tr "deployments.name"}}</span><input type="text" name="name" maxlength="128" required value="{{.Name}}"></label>
+          <label><span>{{$.Tr "deployments.remote_cert"}}</span><input type="text" name="remote_cert" required value="{{.RemoteCert}}"></label>
+          <label><span>{{$.Tr "deployments.remote_key"}}</span><input type="text" name="remote_key" required value="{{.RemoteKey}}"></label>
+          <label><span>{{$.Tr "deployments.remote_chain"}}</span><input type="text" name="remote_chain" value="{{.RemoteChain}}"></label>
+          <label><span>{{$.Tr "deployments.pre_commands"}}</span><textarea name="pre_commands" rows="2">{{commandLines .PreCommands}}</textarea></label>
+          <label><span>{{$.Tr "deployments.post_commands"}}</span><textarea name="post_commands" rows="2">{{commandLines .PostCommands}}</textarea></label>
+          <div class="actions">
+            <button type="button" class="btn btn-secondary" data-close-dialog>{{$.Tr "deployments.cancel"}}</button>
+            <button type="submit" class="btn btn-primary">{{$.Tr "deployments.save"}}</button>
+          </div>
+        </form>
+      </dialog>
+      {{end}}
+    </section>
+  </div>
+</div>
+{{end}}

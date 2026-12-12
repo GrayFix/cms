@@ -1,0 +1,29 @@
+{{define "content"}}
+<section class="auth">
+  <div class="card auth-card">
+    <p class="eyebrow">{{.Tr "invite.eyebrow"}}</p>
+    <h1>{{.Tr "invite.heading"}}</h1>
+    <p class="muted">{{.Tr "invite.subtitle"}}</p>
+
+    <dl class="details">
+      <dt>{{.Tr "invite.organization"}}</dt>
+      <dd>{{.Data.OrgName}}</dd>
+      {{if .Data.TeamName}}
+      <dt>{{.Tr "invite.team"}}</dt>
+      <dd>{{.Data.TeamName}}</dd>
+      {{end}}
+      <dt>{{.Tr "invite.role"}}</dt>
+      <dd><span class="badge">{{.Tr .Data.Invitation.RoleKey}}</span></dd>
+      <dt>{{.Tr "invite.email"}}</dt>
+      <dd><code>{{.Data.Invitation.Email}}</code></dd>
+      <dt>{{.Tr "invite.expires"}}</dt>
+      <dd>{{date .Data.Invitation.ExpiresAt}}</dd>
+    </dl>
+
+    <form method="post" action="/invite/{{.Data.Token}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn btn-primary btn-block">{{.Tr "invite.accept"}}</button>
+    </form>
+  </div>
+</section>
+{{end}}

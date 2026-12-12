@@ -1,0 +1,157 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.organizations"}}</p>
+    <h1>{{.Tr "organizations.heading"}}</h1>
+    <p class="muted">{{.Tr "organizations.subtitle"}}</p>
+  </div>
+  <div class="actions">
+    <span class="badge">{{printf (.Tr "organizations.count") .Data.Count}}</span>
+    <button type="button" class="btn btn-primary js-create-org">{{.Tr "organizations.create"}}</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <label class="search-field">
+      <span>{{.Tr "organizations.filter"}}</span>
+      <input type="search" id="organization-filter" placeholder="{{.Tr "organizations.filter_placeholder"}}" autocomplete="off">
+    </label>
+  </div>
+  {{if .Data.Organizations}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "organizations.name"}}</th>
+          <th>{{.Tr "organizations.slug"}}</th>
+          <th>{{.Tr "organizations.created"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Organizations}}
+        {{$org := .}}
+        <tr class="tree-org" data-org-name="{{.Name}}" data-org-slug="{{.Slug}}">
+          <td>
+            <details {{if .Teams}}open{{end}}>
+              <summary><strong>{{.Name}}</strong> <span class="muted">({{len .Teams}} {{$.Tr "organizations.teams"}})</span></summary>
+              {{if .Teams}}
+              <ul class="tree">
+                {{range .Teams}}
+                <li data-team-name="{{.Name}}" data-team-slug="{{.Slug}}">
+                  <span>{{.Name}}</span>
+                  <code>{{.Slug}}</code>
+                  <button type="button" class="icon-btn js-edit"
+                          data-edit-action="/organizations/{{$org.ID}}/teams/{{.ID}}/update"
+                          data-edit-name="{{.Name}}"
+                          data-edit-title="{{$.Tr "organizations.edit_team"}}"
+                          data-edit-return="/organizations"
+                          aria-label="{{$.Tr "common.edit"}}" title="{{$.Tr "common.edit"}}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20h4l10-10-4-4L4 16v4zm12.7-12.7 1.6-1.6a1 1 0 0 0 0-1.4l-2.6-2.6a1 1 0 0 0-1.4 0l-1.6 1.6 4 4z"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn icon-btn-danger js-delete-danger"
+                          data-delete-action="/organizations/{{$org.ID}}/teams/{{.ID}}/delete"
+                          data-delete-slug="{{.Slug}}"
+                          data-delete-return="/organizations"
+                          data-delete-title="{{$.Tr "organizations.delete_team_title"}}"
+                          data-delete-warning="{{$.Tr "organizations.delete_team_confirm"}}"
+                          aria-label="{{$.Tr "common.delete"}}" title="{{$.Tr "common.delete"}}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+                  </button>
+                </li>
+                {{end}}
+              </ul>
+              {{else}}
+              <p class="muted">{{$.Tr "organizations.no_teams"}}</p>
+              {{end}}
+            </details>
+          </td>
+          <td><code>{{.Slug}}</code></td>
+          <td class="muted">{{date .CreatedAt}}</td>
+          <td class="right">
+            <button type="button" class="icon-btn js-edit"
+                    data-edit-action="/organizations/{{.ID}}/update"
+                    data-edit-name="{{.Name}}"
+                    data-edit-title="{{$.Tr "organizations.edit_org"}}"
+                    aria-label="{{$.Tr "common.edit"}}" title="{{$.Tr "common.edit"}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20h4l10-10-4-4L4 16v4zm12.7-12.7 1.6-1.6a1 1 0 0 0 0-1.4l-2.6-2.6a1 1 0 0 0-1.4 0l-1.6 1.6 4 4z"/></svg>
+            </button>
+            <a class="icon-btn" href="/organizations/{{.ID}}/teams" aria-label="{{$.Tr "organizations.teams"}}" title="{{$.Tr "organizations.teams"}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h6v4H4V5zm0 6h6v4H4v-4zm0 6h6v4H4v-4zM13 7h7v2h-7V7zm0 6h7v2h-7v-2zm0 6h7v2h-7v-2z"/></svg>
+            </a>
+            <button type="button" class="icon-btn icon-btn-danger js-delete-danger"
+                    data-delete-action="/organizations/{{.ID}}/delete"
+                    data-delete-slug="{{.Slug}}"
+                    data-delete-title="{{$.Tr "organizations.delete_org_title"}}"
+                    data-delete-warning="{{$.Tr "organizations.delete_org_confirm"}}"
+                    aria-label="{{$.Tr "common.delete"}}" title="{{$.Tr "common.delete"}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
+            </button>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "organizations.empty"}}</p>
+  {{end}}
+</section>
+
+<dialog id="edit-dialog" class="dialog">
+  <form method="post" id="edit-form" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="return_to" id="edit-return">
+    <h2 id="edit-title">{{.Tr "organizations.edit_org"}}</h2>
+    <label>
+      <span>{{.Tr "form.name"}}</span>
+      <input type="text" name="name" id="edit-name" maxlength="128" required>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "common.save"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="create-dialog" class="dialog" {{if .Data.CreateOpen}}data-open="true"{{end}}>
+  <form method="post" action="/organizations" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2>{{.Tr "organizations.create"}}</h2>
+    <p class="muted">{{.Tr "organizations.create_hint"}}</p>
+    <label>
+      <span>{{.Tr "form.name"}}</span>
+      <input type="text" name="name" value="{{.Data.Name}}" maxlength="128" placeholder="{{.Tr "form.name_placeholder"}}" required>
+    </label>
+    <label>
+      <span>{{.Tr "form.slug"}}</span>
+      <input type="text" name="slug" value="{{.Data.Slug}}" maxlength="64" pattern="[a-z0-9][a-z0-9-]{1,62}[a-z0-9]" required>
+      <small>{{.Tr "form.slug_hint"}}</small>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "form.submit"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delete-dialog" class="dialog">
+  <form method="post" id="delete-form" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="return_to" id="delete-return">
+    <h2 id="delete-title">{{.Tr "organizations.delete_org_title"}}</h2>
+    <p class="muted" id="delete-warning"></p>
+    <label>
+      <span>{{.Tr "organizations.delete_slug_label"}}</span>
+      <input type="text" name="confirm_slug" id="delete-slug" autocomplete="off" required>
+      <p class="field-error" id="delete-slug-error" hidden>{{.Tr "organizations.delete_slug_error"}}</p>
+      <small>{{.Tr "organizations.delete_slug_hint"}}</small>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-danger" id="delete-submit" disabled>{{.Tr "common.delete"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

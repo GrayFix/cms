@@ -1,0 +1,39 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><a class="text-link" href="/certificates/{{.Data.CertificateID}}">{{.Tr "certificate.back"}}</a></p>
+    <h1>{{.Data.Domain}}</h1>
+    <p class="muted">{{.Tr "certificate_version.subtitle"}}</p>
+  </div>
+  <div class="actions">
+    <span class="badge">{{localDate .Data.Version.CreatedAt}}</span>
+    {{if .Data.Version.Current}}<span class="badge">{{.Tr "certificate.version_current"}}</span>{{end}}
+    <a class="icon-btn" href="/certificates/{{.Data.CertificateID}}/versions/{{.Data.Version.ID}}/download"
+       aria-label="{{.Tr "certificate.download"}}" title="{{.Tr "certificate.download"}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10l-4-4-1.4 1.4L12 16l5.4-5.6L16 9l-4 4V3h0zM5 18v2h14v-2H5z"/></svg>
+    </a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{.Tr "certificate.details"}}</h2>
+  <dl class="details">
+    <dt>{{.Tr "certificate.serial"}}</dt>
+    <dd><code>{{if .Data.Version.Serial}}{{.Data.Version.Serial}}{{else}}—{{end}}</code></dd>
+    <dt>{{.Tr "certificate.not_after"}}</dt>
+    <dd><code>{{localDatePtr .Data.Version.NotAfter}}</code></dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>{{.Tr "certificate_version.cert"}}</h2>
+  <pre class="code-block">{{.Data.Version.CertPEM}}</pre>
+</section>
+
+{{if .Data.Version.ChainPEM}}
+<section class="card">
+  <h2>{{.Tr "certificate_version.chain"}}</h2>
+  <pre class="code-block">{{.Data.Version.ChainPEM}}</pre>
+</section>
+{{end}}
+{{end}}

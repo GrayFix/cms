@@ -1,0 +1,43 @@
+{{define "settings_shell_start"}}
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+{{end}}
+
+{{define "settings_shell_end"}}
+  </div>
+</div>
+{{end}}
+
+{{define "settings_nav"}}
+<nav class="settings-nav" aria-label="{{.Tr "settings.nav"}}">
+  <a class="settings-nav-link{{if eq .ActiveSection "general"}} is-active{{end}}" href="/settings/general">{{.Tr "settings.general"}}</a>
+  <a class="settings-nav-link{{if eq .ActiveSection "mail"}} is-active{{end}}" href="/settings/mail">{{.Tr "settings.mail"}}</a>
+  <div class="settings-nav-group">
+    <a class="settings-nav-link{{if eq .ActiveSection "users"}} is-active{{end}}" href="/settings/users">{{.Tr "settings.users_access"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "access"}} is-active{{end}}" href="/settings/user/access">{{.Tr "settings.access_menu"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "access-groups"}} is-active{{end}}" href="/settings/access/groups">{{.Tr "settings.groups.menu"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "users-members"}} is-active{{end}}" href="/settings/users/members">{{.Tr "settings.users.members"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "users-tokens"}} is-active{{end}}" href="/settings/users/tokens">{{.Tr "settings.users.tokens"}}</a>
+  </div>
+  <a class="settings-nav-link{{if eq .ActiveSection "notifications"}} is-active{{end}}" href="/settings/notifications">{{.Tr "settings.channels"}}</a>
+  <div class="settings-nav-group">
+    <a class="settings-nav-link{{if eq .ActiveSection "delivery"}} is-active{{end}}" href="/settings/delivery">{{.Tr "settings.delivery"}}</a>
+    <a class="settings-nav-link settings-nav-sub" href="/settings/delivery#limits">{{.Tr "settings.delivery.limits"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "delivery-keys"}} is-active{{end}}" href="/settings/delivery/ssh-keys">{{.Tr "settings.delivery.ssh_keys"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "delivery-locations"}} is-active{{end}}" href="/settings/delivery/ssh-locations">{{.Tr "settings.delivery.ssh_locations"}}</a>
+  </div>
+  <div class="settings-nav-group">
+    <a class="settings-nav-link{{if eq .ActiveSection "pki"}} is-active{{end}}" href="/settings/pki">{{.Tr "settings.pki"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "pki-issuers"}} is-active{{end}}" href="/settings/pki/issuers">{{.Tr "settings.pki.issuers"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "pki-accounts"}} is-active{{end}}" href="/settings/pki/accounts">{{.Tr "settings.pki.accounts"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "pki-domains"}} is-active{{end}}" href="/settings/pki/domains">{{.Tr "settings.pki.domains"}}</a>
+  </div>
+  <div class="settings-nav-group">
+    <a class="settings-nav-link{{if eq .ActiveSection "monitoring"}} is-active{{end}}" href="/settings/monitoring">{{.Tr "settings.monitoring"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "monitoring-probes"}} is-active{{end}}" href="/settings/monitoring/probes">{{.Tr "settings.monitoring.probes"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "monitoring-alerts"}} is-active{{end}}" href="/settings/monitoring/notifications">{{.Tr "settings.monitoring.notifications"}}</a>
+  </div>
+  <a class="settings-nav-link{{if eq .ActiveSection "diagnostics"}} is-active{{end}}" href="/settings/diagnostics">{{.Tr "settings.diagnostics"}}</a>
+</nav>
+{{end}}

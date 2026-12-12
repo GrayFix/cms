@@ -1,0 +1,99 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><a class="text-link" href="/certificates">{{.Tr "nav.certificates"}}</a></p>
+    <h1>{{.Tr "certificate_new.heading"}}</h1>
+    <p class="muted">{{.Tr "certificate_new.subtitle"}}</p>
+  </div>
+</section>
+
+<section class="card">
+  <form method="post" action="/certificates" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+
+    <label>
+      <span>{{.Tr "certificate_new.team"}}</span>
+      <select name="team_id" id="certificate-team" required>
+        {{range .Data.TeamGroups}}
+        <optgroup label="{{.OrgName}}">
+          {{range .Teams}}
+          <option value="{{.ID}}" data-org-id="{{.OrgID}}" {{if eq .ID.String $.Data.TeamID}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </optgroup>
+        {{end}}
+      </select>
+      <small>{{.Tr "certificate_new.org_issuer_hint"}}</small>
+    </label>
+
+    <label>
+      <span>{{.Tr "certificate.domains"}}</span>
+      <input type="text" name="domains" id="certificate-domains" required list="domain-hints" value="{{.Data.Domains}}" placeholder="example.com, *.example.com">
+      {{range .Data.TeamDomains}}
+      <datalist id="domains-{{.TeamID}}">
+        {{range .Patterns}}<option value="{{.}}"></option>{{end}}
+      </datalist>
+      {{end}}
+      <small>{{.Tr "certificate_new.domains_hint"}}</small>
+    </label>
+
+    <div class="field-with-action">
+      <label>
+        <span>{{.Tr "certificate_new.dns_account"}}</span>
+        <select name="dns_account_id">
+          <option value="">{{.Tr "certificate_new.dns_auto"}}</option>
+          {{range .Data.DNSAccountGroups}}
+          <optgroup label="{{.ProviderTitle}}">
+            {{range .Accounts}}
+            <option value="{{.ID}}" {{if eq .ID $.Data.DNSAccountID}}selected{{end}}>{{.Label}}</option>
+            {{end}}
+          </optgroup>
+          {{end}}
+        </select>
+        <small>{{.Tr "certificate_new.dns_account_hint"}}</small>
+      </label>
+      <a class="icon-btn" href="/settings/pki/accounts#create-dns-account"
+         aria-label="{{.Tr "certificate_new.dns_account_create"}}"
+         title="{{.Tr "certificate_new.dns_account_create"}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
+      </a>
+    </div>
+
+    {{if .Data.DNSAccount}}
+    <p class="muted">{{.Data.DNSAccount}}</p>
+    {{end}}
+    {{if .Data.DNSError}}
+    <div class="alert" role="alert">{{.Data.DNSError}}</div>
+    {{end}}
+
+    <label>
+      <span>{{.Tr "certificate.issuer"}}</span>
+      {{if .Data.Issuers}}
+      <select name="issuer" required>
+        {{range .Data.Issuers}}
+        <option value="{{.Name}}" {{if eq .Name $.Data.Issuer}}selected{{end}}>{{.Name}} ({{.Type}})</option>
+        {{end}}
+      </select>
+      <small>{{.Tr "certificate_new.issuer_hint"}}</small>
+      {{else}}
+      <div class="alert" role="alert">
+        {{.Tr "certificate_new.no_issuers"}}
+        <a class="text-link" href="/settings/pki/issuers">{{.Tr "certificate_new.create_issuer"}}</a>
+      </div>
+      {{end}}
+    </label>
+
+    <label>
+      <span>{{.Tr "certificate_new.key"}}</span>
+      <select name="key_algorithm">
+        <option value="ec256">ec256</option>
+        <option value="ec384">ec384</option>
+        <option value="rsa2048">rsa2048</option>
+        <option value="rsa3072">rsa3072</option>
+        <option value="rsa4096">rsa4096</option>
+      </select>
+    </label>
+
+    <button type="submit" class="btn btn-primary" {{if not .Data.Issuers}}disabled{{end}}>{{.Tr "certificate_new.submit"}}</button>
+  </form>
+</section>
+{{end}}

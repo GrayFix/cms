@@ -1,0 +1,12 @@
+{{define "content"}}
+<section class="error-page">
+  <div class="card error-card">
+    <p class="eyebrow">{{.Tr "error.title"}}</p>
+    <h1>{{.Error}}</h1>
+    <div class="actions-row">
+      <a class="btn btn-primary" href="/">{{.Tr "nav.dashboard"}}</a>
+      <a class="btn btn-secondary" href="/login">{{.Tr "login.title"}}</a>
+    </div>
+  </div>
+</section>
+{{end}}

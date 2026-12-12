@@ -1,0 +1,96 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.access"}}</h1>
+    <p class="muted">{{.Tr "settings.access_hint"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+{{if .Data.Restart}}<div class="alert" role="alert">{{.Tr "settings.restart"}}</div>{{end}}
+
+<div class="settings-shell">
+  {{template "settings_nav" .}}
+  <div class="settings-content stack">
+    <form method="post" action="/settings/user/access" class="form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+
+      <section class="card" id="local-admin">
+        <h2>{{.Tr "settings.local_signin"}}</h2>
+        <p class="muted">{{.Tr "settings.local_signin_hint"}}</p>
+        <label class="checkbox">
+          <input type="checkbox" name="oidc_local_admin_enabled" value="1" {{if .Data.Form.OIDCLocalAdminEnabled}}checked{{end}}>
+          <span>{{.Tr "settings.local_admin"}}</span>
+        </label>
+      </section>
+
+      <section class="card" id="oidc">
+        <h2>{{.Tr "settings.oidc"}}</h2>
+        <p class="muted">{{.Tr "settings.oidc_hint"}}</p>
+        <label class="checkbox">
+          <input type="checkbox" name="oidc_enabled" value="1" {{if .Data.Form.OIDCEnabled}}checked{{end}}>
+          <span>{{.Tr "settings.oidc_enabled"}}</span>
+        </label>
+        <label>
+          <span>{{.Tr "settings.issuer"}} <small class="muted">({{index .Data.State.Metadata.Sources "oidc.issuer"}})</small></span>
+          <input type="url" name="oidc_issuer" value="{{.Data.Form.OIDCIssuer}}" placeholder="https://adfs.example.com/adfs">
+        </label>
+        <label>
+          <span>{{.Tr "settings.client_id"}} <small class="muted">({{index .Data.State.Metadata.Sources "oidc.client_id"}})</small></span>
+          <input type="text" name="oidc_client_id" value="{{.Data.Form.OIDCClientID}}">
+        </label>
+        <label>
+          <span>{{.Tr "settings.client_secret"}} <small class="muted">({{index .Data.State.Metadata.Sources "oidc.client_secret"}})</small></span>
+          <input type="password" name="oidc_client_secret" value="" autocomplete="new-password"
+            placeholder="{{if .Data.State.Metadata.HasOIDCClientSecret}}{{.Tr "settings.secret.set"}}{{else}}{{.Tr "settings.secret.unset"}}{{end}}">
+          <small>{{.Tr "settings.secret.write_only"}}</small>
+        </label>
+        <label>
+          <span>{{.Tr "settings.redirect_url"}}</span>
+          <input type="url" name="oidc_redirect_url" value="{{.Data.Form.OIDCRedirectURL}}" placeholder="https://cms.example.com/auth/callback">
+          <small>{{.Tr "settings.redirect_url_hint"}}{{if .Data.OIDCRedirectURLFallback}} <code>{{.Data.OIDCRedirectURLFallback}}</code>{{end}}</small>
+        </label>
+        <label>
+          <span>{{.Tr "settings.scopes"}}</span>
+          <input type="text" name="oidc_scopes" value="{{.Data.Form.OIDCScopes}}" placeholder="openid,profile,email">
+        </label>
+        <label>
+          <span>{{.Tr "settings.groups_claim"}}</span>
+          <input type="text" name="oidc_groups_claim" value="{{.Data.Form.OIDCGroupsClaim}}" placeholder="groups">
+        </label>
+        <label>
+          <span>{{.Tr "settings.groups_filter_type"}}</span>
+          <select name="oidc_groups_filter_type">
+            <option value="none" {{if or (eq .Data.Form.OIDCGroupsFilterType "") (eq .Data.Form.OIDCGroupsFilterType "none")}}selected{{end}}>{{.Tr "settings.groups_filter_none"}}</option>
+            <option value="prefix" {{if eq .Data.Form.OIDCGroupsFilterType "prefix"}}selected{{end}}>{{.Tr "settings.groups_filter_prefix"}}</option>
+            <option value="regexp" {{if eq .Data.Form.OIDCGroupsFilterType "regexp"}}selected{{end}}>{{.Tr "settings.groups_filter_regexp"}}</option>
+          </select>
+        </label>
+        <label>
+          <span>{{.Tr "settings.groups_filter"}}</span>
+          <input type="text" name="oidc_groups_filter" value="{{.Data.Form.OIDCGroupsFilter}}" placeholder="CMS-">
+          <small>{{.Tr "settings.groups_filter_hint"}}</small>
+        </label>
+        <p class="muted">{{.Tr "settings.oidc_restart_hint"}}</p>
+      </section>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">{{.Tr "settings.save"}}</button>
+      </div>
+    </form>
+
+    <section class="card">
+      <h2>{{.Tr "settings.test_oidc"}}</h2>
+      <p class="muted">{{.Tr "settings.tests_hint"}}</p>
+      <form method="post" action="/settings/test/oidc" class="form form-inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="next" value="/settings/user/access">
+        <div class="actions">
+          <button type="submit" class="btn">{{.Tr "settings.test_oidc"}}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{{end}}

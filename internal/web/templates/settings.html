@@ -1,0 +1,118 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.settings"}}</p>
+    <h1>{{.Tr "settings.heading"}}</h1>
+    <p class="muted">{{.Tr "settings.subtitle"}}</p>
+  </div>
+</section>
+
+{{if .Data.Notice}}<div class="alert{{if .Data.NoticeOK}} is-success{{end}}" role="status">{{.Data.Notice}}</div>{{end}}
+{{if .Data.Restart}}<div class="alert" role="alert">{{.Tr "settings.restart"}}</div>{{end}}
+
+<section class="settings-grid">
+  <a class="card settings-card" href="/settings/general">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/general.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if .Data.PublicBaseURLSet}} is-ok{{else}} is-warn{{end}}">{{if .Data.PublicBaseURLSet}}{{.Tr "settings.status.public_url_set"}}{{else}}{{.Tr "settings.status.public_url_unset"}}{{end}}</span>
+    </div>
+    <h2>{{.Tr "settings.general"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.general_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{if .Data.PublicBaseURL}}{{.Data.PublicBaseURL}}{{else}}—{{end}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.configure"}}</span>
+    </div>
+  </a>
+
+  <a class="card settings-card" href="/settings/mail">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/mail.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if .Data.MailConfigured}} is-ok{{else}} is-warn{{end}}">{{if .Data.MailConfigured}}{{.Tr "settings.status.configured"}}{{else}}{{.Tr "settings.status.not_configured"}}{{end}}</span>
+    </div>
+    <h2>{{.Tr "settings.mail"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.mail_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{if .Data.MailConfigured}}{{.Data.SMTPAddr}}{{if .Data.SMTPTLSMode}} · {{.Data.SMTPTLSMode}}{{end}}{{else}}—{{end}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.configure"}}</span>
+    </div>
+  </a>
+
+  <a class="card settings-card" href="/settings/user/access">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/access.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if .Data.OIDCEnabled}} is-ok{{else}} is-neutral{{end}}">{{if .Data.OIDCEnabled}}{{.Tr "settings.status.oidc_enabled"}}{{else}}{{.Tr "settings.status.local_only"}}{{end}}</span>
+    </div>
+    <h2>{{.Tr "settings.access_users"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.access_users_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{if .Data.OIDCIssuer}}{{.Data.OIDCIssuer}} · {{end}}{{printf (.Tr "settings.users_summary") .Data.MembersCount .Data.TokensCount}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.configure"}}</span>
+    </div>
+  </a>
+
+  <a class="card settings-card" href="/settings/notifications">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/notifications.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if .Data.NotificationsConfigured}} is-ok{{else if .Data.NotificationsPartial}} is-warn{{else}} is-warn{{end}}">{{if .Data.NotificationsConfigured}}{{.Tr "settings.status.channels_configured"}}{{else if .Data.NotificationsPartial}}{{.Tr "settings.status.partial"}}{{else}}{{.Tr "settings.status.channels_none"}}{{end}}</span>
+    </div>
+    <h2>{{.Tr "settings.channels"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.channels_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{if .Data.ChannelsMeta}}{{.Data.ChannelsMeta}}{{else}}—{{end}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.configure"}}</span>
+    </div>
+  </a>
+
+  <a class="card settings-card" href="/settings/delivery">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/delivery.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if or .Data.SSHKeysCount .Data.SSHLocationsCount}} is-ok{{else}} is-warn{{end}}">{{if or .Data.SSHKeysCount .Data.SSHLocationsCount}}{{printf (.Tr "settings.delivery_summary") .Data.SSHKeysCount .Data.SSHLocationsCount}}{{else}}{{.Tr "settings.status.not_configured"}}{{end}}</span>
+    </div>
+    <h2>{{.Tr "settings.delivery"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.delivery_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{printf (.Tr "settings.delivery_summary") .Data.SSHKeysCount .Data.SSHLocationsCount}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.configure"}}</span>
+    </div>
+  </a>
+
+  <a class="card settings-card" href="/settings/pki">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/pki.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if or .Data.IssuersCount .Data.DomainsCount}} is-ok{{else}} is-warn{{end}}">{{printf (.Tr "settings.pki_summary") .Data.IssuersCount .Data.DomainsCount}}</span>
+    </div>
+    <h2>{{.Tr "settings.pki"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.pki_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{printf (.Tr "settings.pki_summary") .Data.IssuersCount .Data.DomainsCount}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+    </div>
+  </a>
+
+  <a class="card settings-card" href="/settings/monitoring">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/monitoring.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if .Data.OpenAlertsCount}} is-warn{{else}} is-ok{{end}}">{{printf (.Tr "settings.monitoring_summary") .Data.ProbesCount .Data.OpenAlertsCount}}</span>
+    </div>
+    <h2>{{.Tr "settings.monitoring"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.monitoring_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{printf (.Tr "settings.monitoring_summary") .Data.ProbesCount .Data.OpenAlertsCount}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.open"}}</span>
+    </div>
+  </a>
+
+  <a class="card settings-card" href="/settings/diagnostics">
+    <div class="settings-card-top">
+      <span class="settings-card-icon"><img class="settings-card-icon-img" src="/static/settings/diagnostics.svg?v=20261211-3" alt="" width="21" height="21" loading="lazy"></span>
+      <span class="settings-card-status{{if .Data.DiagnosticsWarning}} is-warn{{else}} is-ok{{end}}">{{if .Data.DiagnosticsWarning}}{{.Tr "settings.status.warning"}}{{else}}{{.Tr "settings.status.all_ok"}}{{end}}</span>
+    </div>
+    <h2>{{.Tr "settings.diagnostics"}}</h2>
+    <p class="settings-card-description">{{.Tr "settings.diagnostics_card"}}</p>
+    <div class="settings-card-meta">
+      <span>{{if .Data.DiagnosticsWarning}}{{.Tr "settings.meta.warning"}}{{else}}{{.Tr "settings.meta.all_ok"}}{{end}}</span>
+      <span class="settings-card-action">{{.Tr "settings.action.check"}}</span>
+    </div>
+  </a>
+</section>
+{{end}}

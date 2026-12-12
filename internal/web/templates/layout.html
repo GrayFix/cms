@@ -1,0 +1,60 @@
+{{define "layout"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · {{.Tr "app.name"}}</title>
+  <link rel="stylesheet" href="/static/app.css?v=20261211-9">
+  <script src="/static/app.js?v=20261211-9" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">CMS</span>
+        <span class="brand-text">
+          <strong>{{.Tr "app.name"}}</strong>
+          <small>{{.Tr "app.tagline"}}</small>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <nav class="lang-switch" aria-label="{{.Tr "common.language"}}">
+          <a class="{{if eq .Lang "ru"}}is-active{{end}}" href="/lang/ru?next={{.Path}}">{{.Tr "lang.ru"}}</a>
+          <a class="{{if eq .Lang "en"}}is-active{{end}}" href="/lang/en?next={{.Path}}">{{.Tr "lang.en"}}</a>
+        </nav>
+        {{if .User}}
+        <span class="user-chip" title="{{.User.DisplayName}}">{{.User.Email}}</span>
+        <form method="post" action="/logout" class="inline-form">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button type="submit" class="btn btn-ghost">{{.Tr "nav.logout"}}</button>
+        </form>
+        {{end}}
+      </div>
+    </div>
+  </header>
+
+  {{if .User}}
+  <nav class="mainnav">
+    <div class="container mainnav-inner">
+      {{if .User.Admin}}
+      <a href="/">{{.Tr "nav.dashboard"}}</a>
+      <a href="/organizations">{{.Tr "nav.organizations"}}</a>
+      <a href="/certificates">{{.Tr "nav.certificates"}}</a>
+      <a href="/deployments">{{.Tr "nav.deployments"}}</a>
+      {{end}}
+      {{if .User.SettingsPath}}<a href="{{.User.SettingsPath}}">{{.Tr "nav.settings"}}</a>{{end}}
+    </div>
+  </nav>
+  {{end}}
+
+  <main class="container page">
+    {{if .Error}}<div class="alert" role="alert">{{.Error}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+
+  <footer class="footer">
+    <div class="container">{{.Tr "common.footer"}}</div>
+  </footer>
+</body>
+</html>{{end}}

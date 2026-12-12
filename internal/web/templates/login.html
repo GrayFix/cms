@@ -1,0 +1,35 @@
+{{define "content"}}
+<section class="auth">
+  <div class="card auth-card">
+    <p class="eyebrow">{{.Tr "app.name"}}</p>
+    <h1>{{.Tr "login.heading"}}</h1>
+    <p class="muted">{{.Tr "login.subtitle"}}</p>
+
+    {{if .Data.OIDCEnabled}}
+    <a class="btn btn-primary btn-block" href="/auth/login?next={{urlquery .Data.Next}}">{{.Tr "login.oidc"}}</a>
+    {{end}}
+
+    {{if .Data.LocalAdminEnabled}}
+    <form method="post" action="/login" class="form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="next" value="{{.Data.Next}}">
+      <label>
+        <span>{{.Tr "login.email"}}</span>
+        <input type="email" name="email" value="{{.Data.Email}}" autocomplete="username" required autofocus>
+      </label>
+      <label>
+        <span>{{.Tr "login.password"}}</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">{{.Tr "login.submit"}}</button>
+    </form>
+    {{end}}
+
+    {{if and (not .Data.OIDCEnabled) (not .Data.LocalAdminEnabled)}}
+    <p class="alert" role="alert">{{.Tr "login.unavailable"}}</p>
+    {{end}}
+
+    <p class="hint">{{.Tr "login.hint"}}</p>
+  </div>
+</section>
+{{end}}

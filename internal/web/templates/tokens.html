@@ -1,0 +1,131 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.tokens"}}</p>
+    <h1>{{.Tr "tokens.heading"}}</h1>
+    <p class="muted">{{.Tr "tokens.subtitle"}}</p>
+  </div>
+</section>
+
+{{template "settings_shell_start" .}}
+{{if .Data.RawToken}}
+<dialog id="token-created-dialog" class="dialog" data-open="true">
+  <h2>{{.Tr "tokens.one_time_title"}}</h2>
+  <p class="muted">{{.Tr "tokens.one_time_warning"}}</p>
+  <p><code class="code-block" id="token-value">{{.Data.RawToken}}</code></p>
+  <p class="muted">{{.Data.RawTokenName}}</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="token-copy" data-copy="{{.Data.RawToken}}" data-copied-label="{{.Tr "tokens.copied"}}">{{.Tr "tokens.copy"}}</button>
+    <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "tokens.close"}}</button>
+  </div>
+</dialog>
+<noscript>
+  <section class="card">
+    <h2>{{.Tr "tokens.one_time_title"}}</h2>
+    <p class="muted">{{.Tr "tokens.one_time_warning"}}</p>
+    <p><code class="code-block">{{.Data.RawToken}}</code></p>
+  </section>
+</noscript>
+{{end}}
+
+<section class="card">
+  <form method="get" action="/settings/users/tokens" class="form form-inline">
+    <label>
+      <span>{{.Tr "tokens.organization"}}</span>
+      <select name="org_id">
+        {{range .Data.Organizations}}
+        <option value="{{.ID}}" {{if eq .ID $.Data.Selected.ID}}selected{{end}}>{{.Name}} ({{.Slug}})</option>
+        {{end}}
+      </select>
+    </label>
+    <button type="submit" class="btn">{{.Tr "tokens.show"}}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{.Tr "tokens.list"}}</h2>
+  {{if .Data.Tokens}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "tokens.name"}}</th>
+          <th>{{.Tr "tokens.team"}}</th>
+          <th>{{.Tr "tokens.scopes"}}</th>
+          <th>{{.Tr "tokens.created"}}</th>
+          <th>{{.Tr "tokens.expires"}}</th>
+          <th>{{.Tr "tokens.last_used"}}</th>
+          <th>{{.Tr "tokens.status"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Tokens}}
+        <tr>
+          <td><strong>{{.Name}}</strong></td>
+          <td>{{if .TeamName}}{{.TeamName}}{{else}}{{$.Tr "tokens.whole_org"}}{{end}}</td>
+          <td>{{range $index, $scope := .Scopes}}{{if $index}}, {{end}}<code>{{$scope}}</code>{{end}}</td>
+          <td>{{date .CreatedAt}}</td>
+          <td>{{datePtr .ExpiresAt}}</td>
+          <td>{{datePtr .LastUsedAt}}</td>
+          <td><span class="badge">{{$.Tr .StatusKey}}</span></td>
+          <td class="right">
+            {{if .CanRevoke}}
+            <form method="post" action="/settings/users/tokens/{{.ID}}/revoke" class="inline-form" data-confirm="{{$.Tr "tokens.revoke_confirm"}}">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <input type="hidden" name="org_id" value="{{$.Data.Selected.ID}}">
+              <button type="submit" class="btn btn-ghost">{{$.Tr "tokens.revoke"}}</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "tokens.empty"}}</p>
+  {{end}}
+</section>
+
+<section class="card" id="create-token">
+  <h2>{{.Tr "tokens.create"}}</h2>
+  <p class="muted">{{.Tr "tokens.create_hint"}}</p>
+  <form method="post" action="/settings/users/tokens" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="org_id" value="{{.Data.Selected.ID}}">
+    <label>
+      <span>{{.Tr "tokens.name"}}</span>
+      <input type="text" name="name" value="{{.Data.Form.Name}}" maxlength="128" required>
+    </label>
+    <label>
+      <span>{{.Tr "tokens.team"}}</span>
+      <select name="team_id">
+        <option value="">{{.Tr "tokens.whole_org"}}</option>
+        {{range .Data.Teams}}
+        <option value="{{.ID}}" {{if eq .ID.String $.Data.Form.TeamID}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+    <fieldset>
+      <legend>{{.Tr "tokens.scopes"}}</legend>
+      {{range .Data.ScopeOptions}}
+      <label class="checkbox">
+        <input type="checkbox" name="scopes" value="{{.Value}}" {{if .Checked}}checked{{end}}>
+        <span><code>{{.Value}}</code></span>
+      </label>
+      {{end}}
+    </fieldset>
+    <label>
+      <span>{{.Tr "tokens.expiry"}}</span>
+      <select name="days">
+        {{range .Data.Days}}
+        <option value="{{.}}" {{if eq (printf "%d" .) $.Data.Form.Days}}selected{{end}}>{{.}} {{$.Tr "tokens.days"}}</option>
+        {{end}}
+      </select>
+    </label>
+    <button type="submit" class="btn btn-primary">{{.Tr "tokens.create"}}</button>
+  </form>
+</section>
+{{template "settings_shell_end" .}}
+{{end}}

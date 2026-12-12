@@ -1,0 +1,98 @@
+{{define "content"}}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{.Tr "nav.probes"}}</p>
+    <h1>{{.Tr "probes.heading"}}</h1>
+    <p class="muted">{{.Tr "probes.subtitle"}}</p>
+  </div>
+</section>
+
+{{template "settings_shell_start" .}}
+<section class="card">
+  <h2>{{.Tr "probes.create"}}</h2>
+  <p class="muted">{{.Tr "probes.create_hint"}}</p>
+  <form method="post" action="/settings/monitoring/probes" class="form-grid">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>
+      <span>{{.Tr "probes.organization"}}</span>
+      <select name="org_id">
+        {{range .Data.Organizations}}
+        <option value="{{.ID}}" {{if eq .ID.String $.Data.OrgID}}selected{{end}}>{{.Name}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>
+      <span>{{.Tr "probes.certificate"}}</span>
+      <select name="certificate_id">
+        <option value="">{{.Tr "probes.no_certificate"}}</option>
+        {{range .Data.Certificates}}
+        <option value="{{.ID}}" {{if eq .ID.String $.Data.CertificateID}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>
+      <span>{{.Tr "probes.host"}}</span>
+      <input type="text" name="host" value="{{.Data.Host}}" placeholder="nginx.example.com" required>
+    </label>
+    <label>
+      <span>{{.Tr "probes.port"}}</span>
+      <input type="number" name="port" value="{{if .Data.Port}}{{.Data.Port}}{{else}}443{{end}}" min="1" max="65535">
+    </label>
+    <label>
+      <span>{{.Tr "probes.servername"}}</span>
+      <input type="text" name="servername" value="{{.Data.ServerName}}" placeholder="{{.Tr "probes.servername_hint"}}">
+    </label>
+    <label>
+      <span>{{.Tr "probes.interval"}}</span>
+      <input type="number" name="interval_sec" value="{{if .Data.IntervalSec}}{{.Data.IntervalSec}}{{else}}3600{{end}}" min="60" max="604800">
+    </label>
+    <button type="submit" class="btn btn-primary">{{.Tr "probes.submit"}}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{.Tr "probes.list"}}</h2>
+  {{if .Data.Probes}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{.Tr "probes.organization"}}</th>
+          <th>{{.Tr "probes.endpoint"}}</th>
+          <th>{{.Tr "probes.certificate"}}</th>
+          <th>{{.Tr "certificate.status"}}</th>
+          <th>{{.Tr "probes.last_checked"}}</th>
+          <th>{{.Tr "probes.downtime"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Probes}}
+        <tr>
+          <td>{{.OrgName}}</td>
+          <td>
+            <strong>{{.Host}}:{{.Port}}</strong>
+            {{if .ServerName}}<div class="muted">{{.ServerName}}</div>{{end}}
+            {{if .LastError}}<div class="muted" title="{{.LastError}}">{{$.Tr "probes.has_error"}}</div>{{end}}
+          </td>
+          <td>{{if .CertificateID}}<a class="text-link" href="/certificates/{{.CertificateID}}">{{.Certificate}}</a>{{else}}{{.Certificate}}{{end}}</td>
+          <td><span class="badge">{{if .Status}}{{.Status}}{{else}}—{{end}}</span></td>
+          <td class="muted">{{datePtr .LastCheckedAt}}</td>
+          <td class="muted">{{.Downtime}}</td>
+          <td class="right">
+            <form method="post" action="/settings/monitoring/probes/{{.ID}}/delete" class="inline-form">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <button type="submit" class="btn btn-ghost">{{$.Tr "common.delete"}}</button>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "probes.empty"}}</p>
+  {{end}}
+</section>
+{{template "settings_shell_end" .}}
+{{end}}
