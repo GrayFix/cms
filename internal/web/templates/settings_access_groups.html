@@ -34,11 +34,6 @@
     <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "settings.groups.create"}}" aria-label="{{.Tr "settings.groups.create"}}" data-dialog-open="group-create-dialog">{{template "icon-plus"}}</button>
     {{end}}
   </div>
-  <form class="table-filters" data-table-filters>
-    <label><span>{{.Tr "settings.groups.name"}}</span><input type="search" data-filter-col="0"></label>
-    <label><span>{{.Tr "settings.groups.organization"}}</span><input type="search" data-filter-col="1"></label>
-    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
-  </form>
   {{if .Data.LocalGroups}}
   <div class="table-wrap">
     <table data-filterable>
@@ -264,11 +259,6 @@
 {{else}}
 <section class="card">
   <h2>{{.Tr "settings.groups.tab.domain"}}</h2>
-  <form class="table-filters" data-table-filters>
-    <label><span>{{.Tr "settings.groups.name"}}</span><input type="search" data-filter-col="0"></label>
-    <label><span>{{.Tr "settings.groups.status"}}</span><input type="search" data-filter-col="5"></label>
-    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
-  </form>
   {{if .Data.DomainGroups}}
   <div class="table-wrap">
     <table data-filterable>

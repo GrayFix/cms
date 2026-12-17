@@ -17,10 +17,7 @@
     <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "probes.create"}}" aria-label="{{.Tr "probes.create"}}" data-dialog-open="probe-create-dialog">{{template "icon-plus"}}</button>
   </div>
   <form class="table-filters" data-table-filters>
-    <label><span>{{.Tr "probes.organization"}}</span><input type="search" data-filter-col="0"></label>
-    <label><span>{{.Tr "probes.endpoint"}}</span><input type="search" data-filter-col="1"></label>
-    <label><span>{{.Tr "probes.certificate"}}</span><input type="search" data-filter-col="2"></label>
-    <label><span>{{.Tr "certificate.status"}}</span><input type="search" data-filter-col="3"></label>
+    <label><span>{{.Tr "common.search"}}</span><input type="search" data-filter-cols="0,1,2,3" placeholder="{{.Tr "common.search_placeholder"}}"></label>
     <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
   </form>
   {{if .Data.Probes}}

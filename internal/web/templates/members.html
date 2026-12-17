@@ -39,9 +39,7 @@
 <section class="card">
   <h2>{{.Tr "members.users"}}</h2>
   <form class="table-filters" data-table-filters>
-    <label><span>{{.Tr "members.user"}}</span><input type="search" data-filter-col="0"></label>
-    <label><span>{{.Tr "members.organization"}}</span><input type="search" data-filter-col="1"></label>
-    <label><span>{{.Tr "members.role"}}</span><input type="search" data-filter-col="2"></label>
+    <label><span>{{.Tr "common.search"}}</span><input type="search" data-filter-cols="0,1,2" placeholder="{{.Tr "common.search_placeholder"}}"></label>
     <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
   </form>
   {{if .Data.MemberUsers}}
@@ -119,10 +117,7 @@
 <section class="card">
   <h2>{{.Tr "members.pending"}}</h2>
   <form class="table-filters" data-table-filters>
-    <label><span>{{.Tr "members.email"}}</span><input type="search" data-filter-col="0"></label>
-    <label><span>{{.Tr "members.role"}}</span><input type="search" data-filter-col="1"></label>
-    <label><span>{{.Tr "members.organization"}}</span><input type="search" data-filter-col="2"></label>
-    <label><span>{{.Tr "members.team"}}</span><input type="search" data-filter-col="3"></label>
+    <label><span>{{.Tr "common.search"}}</span><input type="search" data-filter-cols="0,1,2,3" placeholder="{{.Tr "common.search_placeholder"}}"></label>
     <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
   </form>
   <div class="table-wrap">

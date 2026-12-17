@@ -51,9 +51,7 @@
     <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "tokens.create"}}" aria-label="{{.Tr "tokens.create"}}" data-dialog-open="token-create-dialog">{{template "icon-plus"}}</button>
   </div>
   <form class="table-filters" data-table-filters>
-    <label><span>{{.Tr "tokens.name"}}</span><input type="search" data-filter-col="0"></label>
-    <label><span>{{.Tr "tokens.team"}}</span><input type="search" data-filter-col="1"></label>
-    <label><span>{{.Tr "tokens.status"}}</span><input type="search" data-filter-col="6"></label>
+    <label><span>{{.Tr "common.search"}}</span><input type="search" data-filter-cols="0,1,6" placeholder="{{.Tr "common.search_placeholder"}}"></label>
     <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
   </form>
   {{if .Data.Tokens}}
