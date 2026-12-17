@@ -253,14 +253,14 @@ func TestSettingsListPagesUseSharedTablePattern(t *testing.T) {
 	cookie, _, _ := env.login(t, env.admin.Email, "/settings")
 
 	pages := map[string][]string{
-		"/settings/delivery/ssh-keys":                       {"data-table-filters", "ssh-key-dialog"},
-		"/settings/delivery/ssh-locations":                  {"data-table-filters", "ssh-location-dialog"},
-		"/settings/pki/issuers":                             {"data-table-filters", "issuer-create-dialog"},
-		"/settings/pki/accounts":                            {"data-table-filters", "dns-account-create-dialog"},
-		"/settings/pki/domains?org=" + org.ID.String():      {"data-table-filters", "domain-create-dialog"},
-		"/settings/monitoring/probes":                       {"data-table-filters", "probe-create-dialog"},
-		"/settings/users/tokens?org_id=" + org.ID.String():  {"data-table-filters", "token-create-dialog"},
-		"/settings/users/members?org_id=" + org.ID.String(): {"data-table-filters", "member-add-dialog"},
+		"/settings/delivery/ssh-keys":                       {"data-table-filters", "data-filter-cols", "ssh-key-dialog"},
+		"/settings/delivery/ssh-locations":                  {"data-table-filters", "data-filter-cols", "ssh-location-dialog"},
+		"/settings/pki/issuers":                             {"data-table-filters", "data-filter-cols", "issuer-create-dialog"},
+		"/settings/pki/accounts":                            {"data-table-filters", "data-filter-cols", "dns-account-create-dialog"},
+		"/settings/pki/domains?org=" + org.ID.String():      {"data-table-filters", "data-filter-cols", "domain-create-dialog"},
+		"/settings/monitoring/probes":                       {"data-table-filters", "data-filter-cols", "probe-create-dialog"},
+		"/settings/users/tokens?org_id=" + org.ID.String():  {"data-table-filters", "data-filter-cols", "token-create-dialog"},
+		"/settings/users/members?org_id=" + org.ID.String(): {"data-table-filters", "data-filter-cols", "member-add-dialog"},
 		"/settings/monitoring/notifications":                {"filter-form"},
 	}
 	for path, markers := range pages {

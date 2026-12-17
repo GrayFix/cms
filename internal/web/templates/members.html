@@ -40,7 +40,6 @@
   <h2>{{.Tr "members.users"}}</h2>
   <form class="table-filters" data-table-filters>
     <label><span>{{.Tr "common.search"}}</span><input type="search" data-filter-cols="0,1,2" placeholder="{{.Tr "common.search_placeholder"}}"></label>
-    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
   </form>
   {{if .Data.MemberUsers}}
   <div class="table-wrap">
@@ -118,7 +117,6 @@
   <h2>{{.Tr "members.pending"}}</h2>
   <form class="table-filters" data-table-filters>
     <label><span>{{.Tr "common.search"}}</span><input type="search" data-filter-cols="0,1,2,3" placeholder="{{.Tr "common.search_placeholder"}}"></label>
-    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
   </form>
   <div class="table-wrap">
     <table data-filterable>

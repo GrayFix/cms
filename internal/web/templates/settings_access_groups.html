@@ -17,13 +17,12 @@
   <a class="settings-tab{{if eq .Data.Tab "domain"}} is-active{{end}}" href="/settings/access/groups?tab=domain{{if .Data.Query}}&q={{urlquery .Data.Query}}{{end}}">{{.Tr "settings.groups.tab.domain"}}</a>
 </nav>
 
-<form method="get" action="/settings/access/groups" class="form form-inline">
+<form method="get" action="/settings/access/groups" class="filter-form">
   <input type="hidden" name="tab" value="{{.Data.Tab}}">
   <label>
     <span>{{.Tr "settings.groups.search"}}</span>
     <input type="search" name="q" value="{{.Data.Query}}" placeholder="{{.Tr "settings.groups.search_placeholder"}}">
   </label>
-  <button type="submit" class="icon-btn" title="{{.Tr "settings.groups.search_submit"}}" aria-label="{{.Tr "settings.groups.search_submit"}}">{{template "icon-filter"}}</button>
 </form>
 
 {{if eq .Data.Tab "local"}}

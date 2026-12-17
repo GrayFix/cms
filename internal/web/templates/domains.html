@@ -9,7 +9,7 @@
 
 {{template "settings_shell_start" .}}
 <section class="card">
-  <form method="get" action="/settings/pki/domains" class="form form-inline">
+  <form method="get" action="/settings/pki/domains" class="filter-form">
     <label>
       <span>{{.Tr "certificate_new.org"}}</span>
       <select name="org">
@@ -18,7 +18,6 @@
         {{end}}
       </select>
     </label>
-    <button type="submit" class="icon-btn" title="{{.Tr "domains.choose_org"}}" aria-label="{{.Tr "domains.choose_org"}}">{{template "icon-filter"}}</button>
   </form>
 </section>
 
@@ -34,7 +33,6 @@
   </div>
   <form class="table-filters" data-table-filters>
     <label><span>{{.Tr "common.search"}}</span><input type="search" data-filter-cols="0,1" placeholder="{{.Tr "common.search_placeholder"}}"></label>
-    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
   </form>
   {{if .Data.Domains}}
   {{if .Data.HasAccounts}}
