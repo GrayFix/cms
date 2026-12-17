@@ -92,6 +92,12 @@ func (h *Handler) settingsGroupsCreate(w http.ResponseWriter, r *http.Request) {
 	h.auditGroup(r, created.OrgID, "local_group.created", "local_group", created.ID.String(), map[string]any{
 		"name": created.Name, "org_id": uuidString(created.OrgID),
 	})
+	if created.OrgID == nil {
+		h.auditGroup(r, nil, "local_group.platform_admin_granted", "local_group", created.ID.String(), map[string]any{
+			"name": created.Name, "scope": string(groups.ScopePlatform),
+			"role": string(rbac.RolePlatformAdmin),
+		})
+	}
 	redirectGroups(w, r)
 }
 

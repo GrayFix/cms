@@ -62,7 +62,7 @@
               <div class="group-grant">
                 <span class="badge">{{$.Tr (printf "role.%s" .Role)}}</span>
                 <span class="muted">{{if eq (printf "%s" .Scope) "platform"}}{{$.Tr "settings.groups.scope.platform"}}{{else if eq (printf "%s" .Scope) "team"}}{{.TeamName}}{{else}}{{.OrgName}}{{end}}</span>
-                {{if $group.CanManage}}
+                {{if and $group.CanManage $group.OrgID}}
                 <form method="post" action="/settings/access/groups/local/{{$group.ID}}/grants/{{.ID}}/delete" class="inline-form">
                   <input type="hidden" name="csrf" value="{{$.CSRF}}">
                   <input type="hidden" name="org_id" value="{{if $group.OrgID}}{{$group.OrgID}}{{end}}">
@@ -76,7 +76,7 @@
               <span class="muted">{{$.Tr "settings.groups.no_grants"}}</span>
               {{end}}
             </div>
-              {{if .CanManage}}
+              {{if and .CanManage .OrgID}}
               <button type="button" class="icon-btn" title="{{$.Tr "settings.groups.grant_add"}}" aria-label="{{$.Tr "settings.groups.grant_add"}}" data-dialog-open="group-grant-{{.ID}}">{{template "icon-plus"}}</button>
               {{end}}
           </td>

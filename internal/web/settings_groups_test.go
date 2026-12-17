@@ -54,6 +54,23 @@ func (f *fakeGroupsRepo) CreateLocalGroup(_ context.Context, params groups.Creat
 	return group, nil
 }
 
+func (f *fakeGroupsRepo) CreateGrant(_ context.Context, params groups.GrantParams) (groups.Grant, error) {
+	return groups.Grant{
+		ID: uuid.New(), LocalGroupID: params.LocalGroupID, Scope: params.Scope,
+		OrgID: params.OrgID, TeamID: params.TeamID, Role: params.Role,
+	}, nil
+}
+
+func (f *fakeGroupsRepo) DeleteLocalGroup(_ context.Context, id uuid.UUID) error {
+	for i, group := range f.local {
+		if group.ID == id {
+			f.local = append(f.local[:i], f.local[i+1:]...)
+			return nil
+		}
+	}
+	return nil
+}
+
 // newGroupsWebEnv собирает UI с сервисом групп.
 func newGroupsWebEnv(t *testing.T) (*webTestEnv, *fakeGroupsRepo, *fakeAccessService) {
 	t.Helper()

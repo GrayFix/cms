@@ -180,6 +180,30 @@ func TestCreatePlatformGroupByPlatformAdmin(t *testing.T) {
 	if group.OrgID != nil || group.Name != "Platform" {
 		t.Fatalf("group = %+v", group)
 	}
+	if len(group.Grants) != 1 || group.Grants[0].Scope != ScopePlatform ||
+		group.Grants[0].Role != rbac.RolePlatformAdmin {
+		t.Fatalf("platform group grants = %+v", group.Grants)
+	}
+}
+
+func TestPlatformGroupGrantIsFixed(t *testing.T) {
+	repo := newFakeRepository()
+	service := NewService(repo)
+	group, err := service.CreateLocalGroup(context.Background(), testPlatformAdmin(), CreateLocalGroupInput{Name: "Platform"})
+	if err != nil {
+		t.Fatalf("CreateLocalGroup: %v", err)
+	}
+	if len(group.Grants) != 1 {
+		t.Fatalf("grants = %+v", group.Grants)
+	}
+	if _, err := service.AddGrant(context.Background(), testPlatformAdmin(), group.ID, GrantInput{
+		Scope: ScopePlatform, Role: rbac.RolePlatformAdmin,
+	}); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("AddGrant error = %v, want conflict", err)
+	}
+	if err := service.DeleteGrant(context.Background(), testPlatformAdmin(), group.ID, group.Grants[0].ID); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("DeleteGrant error = %v, want conflict", err)
+	}
 }
 
 func TestAddGrantRejectsPlatformGrantOnOrgGroup(t *testing.T) {

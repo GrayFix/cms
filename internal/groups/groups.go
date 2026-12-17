@@ -4,6 +4,7 @@ package groups
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -238,6 +239,18 @@ func (s *Service) CreateLocalGroup(ctx context.Context, actor rbac.Principal, in
 	if err != nil {
 		return LocalGroup{}, err
 	}
+	if input.OrgID == nil {
+		if _, err := s.repo.CreateGrant(ctx, GrantParams{
+			LocalGroupID: created.ID,
+			Scope:        ScopePlatform,
+			Role:         rbac.RolePlatformAdmin,
+		}); err != nil {
+			if deleteErr := s.repo.DeleteLocalGroup(ctx, created.ID); deleteErr != nil {
+				return LocalGroup{}, fmt.Errorf("create platform grant: %w; rollback group: %v", err, deleteErr)
+			}
+			return LocalGroup{}, fmt.Errorf("create platform grant: %w", err)
+		}
+	}
 	return s.GetLocalGroup(ctx, actor, created.ID)
 }
 
@@ -281,6 +294,9 @@ func (s *Service) AddGrant(ctx context.Context, actor rbac.Principal, localGroup
 	if err := authorizeGroup(actor, group); err != nil {
 		return Grant{}, err
 	}
+	if group.OrgID == nil {
+		return Grant{}, domain.Conflict("platform_group_role_fixed", "platform group always has platform_admin")
+	}
 	params, err := s.grantParams(ctx, actor, group, input)
 	if err != nil {
 		return Grant{}, err
@@ -305,6 +321,9 @@ func (s *Service) DeleteGrant(ctx context.Context, actor rbac.Principal, localGr
 	}
 	if err := authorizeGroup(actor, group); err != nil {
 		return err
+	}
+	if group.OrgID == nil {
+		return domain.Conflict("platform_group_role_fixed", "platform group always has platform_admin")
 	}
 	return s.repo.DeleteGrant(ctx, localGroupID, grantID)
 }
