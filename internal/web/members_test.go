@@ -132,7 +132,7 @@ func TestMembersUIPlatformAdmin(t *testing.T) {
 		"Пользователь", "Организация", "Роли и области", "org@example.com", "team@example.com",
 		"Core (core)", "Acme · Организация", "Acme / Core (core)",
 		`data-dialog-open="member-add-dialog"`, `data-dialog-open="member-invite-dialog"`,
-		`class="btn btn-primary" data-dialog-open="member-invite-dialog"`,
+		`class="icon-btn icon-btn-primary" title=`,
 		`data-org-field`, `data-org-id=`,
 	} {
 		if !strings.Contains(body, marker) {

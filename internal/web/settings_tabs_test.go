@@ -244,6 +244,39 @@ func TestSettingsGeneralFirst(t *testing.T) {
 	}
 }
 
+// TestSettingsListPagesUseSharedTablePattern проверяет, что списоковые
+// разделы используют общие фильтры и отдельные диалоги создания.
+func TestSettingsListPagesUseSharedTablePattern(t *testing.T) {
+	env, _ := newSettingsTabsEnv(t)
+	org, _ := env.seedCertificates(t)
+	enableSSHConfig(t, env, 1, 1)
+	cookie, _, _ := env.login(t, env.admin.Email, "/settings")
+
+	pages := map[string][]string{
+		"/settings/delivery/ssh-keys":                       {"data-table-filters", "ssh-key-dialog"},
+		"/settings/delivery/ssh-locations":                  {"data-table-filters", "ssh-location-dialog"},
+		"/settings/pki/issuers":                             {"data-table-filters", "issuer-create-dialog"},
+		"/settings/pki/accounts":                            {"data-table-filters", "dns-account-create-dialog"},
+		"/settings/pki/domains?org=" + org.ID.String():      {"data-table-filters", "domain-create-dialog"},
+		"/settings/monitoring/probes":                       {"data-table-filters", "probe-create-dialog"},
+		"/settings/users/tokens?org_id=" + org.ID.String():  {"data-table-filters", "token-create-dialog"},
+		"/settings/users/members?org_id=" + org.ID.String(): {"data-table-filters", "member-add-dialog"},
+		"/settings/monitoring/notifications":                {"filter-form"},
+	}
+	for path, markers := range pages {
+		rec := env.request(t, http.MethodGet, path, nil, cookie)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s = %d: %s", path, rec.Code, rec.Body.String())
+		}
+		body := rec.Body.String()
+		for _, marker := range markers {
+			if !strings.Contains(body, marker) {
+				t.Errorf("GET %s does not contain %q", path, marker)
+			}
+		}
+	}
+}
+
 // TestSettingsOrgAdminScope проверяет доступ org_admin к своим организациям.
 func TestSettingsOrgAdminScope(t *testing.T) {
 	env, access := newSettingsTabsEnv(t)

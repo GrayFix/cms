@@ -24,7 +24,7 @@
           <input type="email" name="test_to" placeholder="ops@example.com">
         </label>
         <div class="actions">
-          <button type="submit" class="btn">{{.Tr "settings.test_smtp"}}</button>
+          <button type="submit" class="icon-btn" title="{{.Tr "settings.test_smtp"}}" aria-label="{{.Tr "settings.test_smtp"}}">{{template "icon-play"}}</button>
         </div>
       </form>
     </section>
@@ -36,7 +36,7 @@
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <input type="hidden" name="next" value="/settings/diagnostics">
         <div class="actions">
-          <button type="submit" class="btn">{{.Tr "settings.test_oidc"}}</button>
+          <button type="submit" class="icon-btn" title="{{.Tr "settings.test_oidc"}}" aria-label="{{.Tr "settings.test_oidc"}}">{{template "icon-play"}}</button>
         </div>
       </form>
     </section>
@@ -49,7 +49,7 @@
         <input type="hidden" name="next" value="/settings/diagnostics">
         <input type="hidden" name="kind" value="alert">
         <div class="actions">
-          <button type="submit" class="btn">{{.Tr "settings.test_alert_webhook"}}</button>
+          <button type="submit" class="icon-btn" title="{{.Tr "settings.test_alert_webhook"}}" aria-label="{{.Tr "settings.test_alert_webhook"}}">{{template "icon-play"}}</button>
         </div>
       </form>
     </section>
@@ -62,7 +62,7 @@
         <input type="hidden" name="next" value="/settings/diagnostics">
         <input type="hidden" name="kind" value="max">
         <div class="actions">
-          <button type="submit" class="btn">{{.Tr "settings.test_max_webhook"}}</button>
+          <button type="submit" class="icon-btn" title="{{.Tr "settings.test_max_webhook"}}" aria-label="{{.Tr "settings.test_max_webhook"}}">{{template "icon-play"}}</button>
         </div>
       </form>
     </section>

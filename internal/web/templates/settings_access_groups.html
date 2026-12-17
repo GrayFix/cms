@@ -23,7 +23,7 @@
     <span>{{.Tr "settings.groups.search"}}</span>
     <input type="search" name="q" value="{{.Data.Query}}" placeholder="{{.Tr "settings.groups.search_placeholder"}}">
   </label>
-  <button type="submit" class="btn">{{.Tr "settings.groups.search_submit"}}</button>
+  <button type="submit" class="icon-btn" title="{{.Tr "settings.groups.search_submit"}}" aria-label="{{.Tr "settings.groups.search_submit"}}">{{template "icon-filter"}}</button>
 </form>
 
 {{if eq .Data.Tab "local"}}
@@ -31,12 +31,17 @@
   <div class="card-head">
     <h2>{{.Tr "settings.groups.tab.local"}}</h2>
     {{if .Data.CanCreate}}
-    <button type="button" class="btn btn-primary" data-dialog-open="group-create-dialog">{{.Tr "settings.groups.create"}}</button>
+    <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "settings.groups.create"}}" aria-label="{{.Tr "settings.groups.create"}}" data-dialog-open="group-create-dialog">{{template "icon-plus"}}</button>
     {{end}}
   </div>
+  <form class="table-filters" data-table-filters>
+    <label><span>{{.Tr "settings.groups.name"}}</span><input type="search" data-filter-col="0"></label>
+    <label><span>{{.Tr "settings.groups.organization"}}</span><input type="search" data-filter-col="1"></label>
+    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+  </form>
   {{if .Data.LocalGroups}}
   <div class="table-wrap">
-    <table>
+    <table data-filterable>
       <thead>
         <tr>
           <th>{{.Tr "settings.groups.name"}}</th>
@@ -77,7 +82,7 @@
               {{end}}
             </div>
               {{if .CanManage}}
-              <button type="button" class="btn btn-ghost" data-dialog-open="group-grant-{{.ID}}">{{$.Tr "settings.groups.grant_add"}}</button>
+              <button type="button" class="icon-btn" title="{{$.Tr "settings.groups.grant_add"}}" aria-label="{{$.Tr "settings.groups.grant_add"}}" data-dialog-open="group-grant-{{.ID}}">{{template "icon-plus"}}</button>
               {{end}}
           </td>
           <td>
@@ -100,18 +105,20 @@
               {{end}}
             </div>
             {{if and .CanManage .LinkOptions}}
-            <button type="button" class="btn btn-ghost" data-dialog-open="group-link-{{.ID}}">{{$.Tr "settings.groups.link_add"}}</button>
+            <button type="button" class="icon-btn" title="{{$.Tr "settings.groups.link_add"}}" aria-label="{{$.Tr "settings.groups.link_add"}}" data-dialog-open="group-link-{{.ID}}">{{template "icon-link"}}</button>
             {{end}}
           </td>
           <td>{{.UserCount}}</td>
           <td class="right">
             {{if .CanManage}}
-            <button type="button" class="btn btn-ghost" data-dialog-open="group-edit-{{.ID}}">{{$.Tr "common.edit"}}</button>
+            <div class="row-actions">
+            <button type="button" class="icon-btn" title="{{$.Tr "common.edit"}}" aria-label="{{$.Tr "common.edit"}}" data-dialog-open="group-edit-{{.ID}}">{{template "icon-edit"}}</button>
             <form method="post" action="/settings/access/groups/local/{{.ID}}/delete" class="inline-form" data-confirm="{{$.Tr "settings.groups.delete_confirm"}}">
               <input type="hidden" name="csrf" value="{{$.CSRF}}">
               <input type="hidden" name="org_id" value="{{if .OrgID}}{{.OrgID}}{{end}}">
-              <button type="submit" class="btn btn-ghost">{{$.Tr "common.delete"}}</button>
+              <button type="submit" class="icon-btn icon-btn-danger" title="{{$.Tr "common.delete"}}" aria-label="{{$.Tr "common.delete"}}">{{template "icon-delete"}}</button>
             </form>
+            </div>
             {{end}}
           </td>
         </tr>
@@ -257,9 +264,14 @@
 {{else}}
 <section class="card">
   <h2>{{.Tr "settings.groups.tab.domain"}}</h2>
+  <form class="table-filters" data-table-filters>
+    <label><span>{{.Tr "settings.groups.name"}}</span><input type="search" data-filter-col="0"></label>
+    <label><span>{{.Tr "settings.groups.status"}}</span><input type="search" data-filter-col="5"></label>
+    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+  </form>
   {{if .Data.DomainGroups}}
   <div class="table-wrap">
-    <table>
+    <table data-filterable>
       <thead>
         <tr>
           <th>{{.Tr "settings.groups.name"}}</th>

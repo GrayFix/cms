@@ -15,7 +15,7 @@
   <p><code class="code-block" id="token-value">{{.Data.RawToken}}</code></p>
   <p class="muted">{{.Data.RawTokenName}}</p>
   <div class="actions">
-    <button type="button" class="btn btn-primary" id="token-copy" data-copy="{{.Data.RawToken}}" data-copied-label="{{.Tr "tokens.copied"}}">{{.Tr "tokens.copy"}}</button>
+    <button type="button" class="icon-btn icon-btn-primary" id="token-copy" data-copy="{{.Data.RawToken}}" data-copied-label="{{.Tr "tokens.copied"}}" title="{{.Tr "tokens.copy"}}" aria-label="{{.Tr "tokens.copy"}}">{{template "icon-copy"}}</button>
     <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "tokens.close"}}</button>
   </div>
 </dialog>
@@ -38,15 +38,27 @@
         {{end}}
       </select>
     </label>
-    <button type="submit" class="btn">{{.Tr "tokens.show"}}</button>
+    <button type="submit" class="icon-btn" title="{{.Tr "tokens.show"}}" aria-label="{{.Tr "tokens.show"}}">{{template "icon-filter"}}</button>
   </form>
 </section>
 
 <section class="card">
-  <h2>{{.Tr "tokens.list"}}</h2>
+  <div class="card-head">
+    <div>
+      <h2>{{.Tr "tokens.list"}}</h2>
+      <p class="muted">{{.Tr "tokens.create_hint"}}</p>
+    </div>
+    <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "tokens.create"}}" aria-label="{{.Tr "tokens.create"}}" data-dialog-open="token-create-dialog">{{template "icon-plus"}}</button>
+  </div>
+  <form class="table-filters" data-table-filters>
+    <label><span>{{.Tr "tokens.name"}}</span><input type="search" data-filter-col="0"></label>
+    <label><span>{{.Tr "tokens.team"}}</span><input type="search" data-filter-col="1"></label>
+    <label><span>{{.Tr "tokens.status"}}</span><input type="search" data-filter-col="6"></label>
+    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+  </form>
   {{if .Data.Tokens}}
   <div class="table-wrap">
-    <table>
+    <table data-filterable>
       <thead>
         <tr>
           <th>{{.Tr "tokens.name"}}</th>
@@ -70,13 +82,15 @@
           <td>{{datePtr .LastUsedAt}}</td>
           <td><span class="badge">{{$.Tr .StatusKey}}</span></td>
           <td class="right">
+            <div class="row-actions">
             {{if .CanRevoke}}
             <form method="post" action="/settings/users/tokens/{{.ID}}/revoke" class="inline-form" data-confirm="{{$.Tr "tokens.revoke_confirm"}}">
               <input type="hidden" name="csrf" value="{{$.CSRF}}">
               <input type="hidden" name="org_id" value="{{$.Data.Selected.ID}}">
-              <button type="submit" class="btn btn-ghost">{{$.Tr "tokens.revoke"}}</button>
+              <button type="submit" class="icon-btn icon-btn-danger" title="{{$.Tr "tokens.revoke"}}" aria-label="{{$.Tr "tokens.revoke"}}">{{template "icon-revoke"}}</button>
             </form>
             {{end}}
+            </div>
           </td>
         </tr>
         {{end}}
@@ -88,12 +102,12 @@
   {{end}}
 </section>
 
-<section class="card" id="create-token">
-  <h2>{{.Tr "tokens.create"}}</h2>
-  <p class="muted">{{.Tr "tokens.create_hint"}}</p>
+<dialog id="token-create-dialog" class="dialog">
   <form method="post" action="/settings/users/tokens" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="org_id" value="{{.Data.Selected.ID}}">
+    <h2>{{.Tr "tokens.create"}}</h2>
+    <p class="muted">{{.Tr "tokens.create_hint"}}</p>
     <label>
       <span>{{.Tr "tokens.name"}}</span>
       <input type="text" name="name" value="{{.Data.Form.Name}}" maxlength="128" required>
@@ -124,8 +138,11 @@
         {{end}}
       </select>
     </label>
-    <button type="submit" class="btn btn-primary">{{.Tr "tokens.create"}}</button>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "tokens.create"}}</button>
+    </div>
   </form>
-</section>
+</dialog>
 {{template "settings_shell_end" .}}
 {{end}}

@@ -18,11 +18,16 @@
           <h2>{{.Tr "deployments.ssh_keys_title"}}</h2>
           <p class="muted">{{.Tr "deployments.ssh_keys_hint"}}</p>
         </div>
-        <button type="button" class="btn btn-primary" data-dialog-open="ssh-key-dialog">{{.Tr "deployments.add"}}</button>
+        <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "deployments.add"}}" aria-label="{{.Tr "deployments.add"}}" data-dialog-open="ssh-key-dialog">{{template "icon-plus"}}</button>
       </div>
+      <form class="table-filters" data-table-filters>
+        <label><span>{{.Tr "deployments.name"}}</span><input type="search" data-filter-col="0"></label>
+        <label><span>{{.Tr "deployments.ssh_public_key"}}</span><input type="search" data-filter-col="1"></label>
+        <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+      </form>
       {{if .Data.SSHKeys}}
       <div class="table-wrap">
-        <table>
+        <table data-filterable>
           <thead><tr><th>{{.Tr "deployments.name"}}</th><th>{{.Tr "deployments.ssh_public_key"}}</th><th>{{.Tr "tokens.created"}}</th><th class="right">{{.Tr "common.actions"}}</th></tr></thead>
           <tbody>
             {{range .Data.SSHKeys}}
@@ -31,6 +36,7 @@
               <td><code>{{.PublicKey}}</code></td>
               <td class="muted">{{date .CreatedAt}}</td>
               <td class="right">
+                <div class="row-actions">
                 {{if .PublicKey}}
                 <button type="button" class="icon-btn js-copy-text"
                         data-copy-value="{{.PublicKey}}"
@@ -47,6 +53,7 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
                   </button>
                 </form>
+                </div>
               </td>
             </tr>
             {{end}}

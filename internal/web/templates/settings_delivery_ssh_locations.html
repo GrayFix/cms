@@ -18,11 +18,16 @@
           <h2>{{.Tr "deployments.ssh_locations_title"}}</h2>
           <p class="muted">{{.Tr "deployments.ssh_locations_hint"}}</p>
         </div>
-        <button type="button" class="btn btn-primary" data-dialog-open="ssh-location-dialog">{{.Tr "deployments.add"}}</button>
+        <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "deployments.add"}}" aria-label="{{.Tr "deployments.add"}}" data-dialog-open="ssh-location-dialog">{{template "icon-plus"}}</button>
       </div>
+      <form class="table-filters" data-table-filters>
+        <label><span>{{.Tr "deployments.name"}}</span><input type="search" data-filter-col="0"></label>
+        <label><span>{{.Tr "deployments.remote_cert"}}</span><input type="search" data-filter-col="1"></label>
+        <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+      </form>
       {{if .Data.SSHLocations}}
       <div class="table-wrap">
-        <table>
+        <table data-filterable>
           <thead><tr><th>{{.Tr "deployments.name"}}</th><th>{{.Tr "deployments.remote_cert"}}</th><th class="right">{{.Tr "common.actions"}}</th></tr></thead>
           <tbody>
             {{range .Data.SSHLocations}}
@@ -30,6 +35,7 @@
               <td>{{.Name}}</td>
               <td class="muted">{{.RemoteCert}}</td>
               <td class="right">
+                <div class="row-actions">
                 <button type="button" class="icon-btn" data-dialog-open="ssh-location-edit-{{.ID}}"
                         aria-label="{{$.Tr "deployments.edit"}}" title="{{$.Tr "deployments.edit"}}">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 17.2V20h2.8L18 8.8 15.2 6 4 17.2zM19.7 7.3a1 1 0 0 0 0-1.4l-1.6-1.6a1 1 0 0 0-1.4 0l-1.3 1.3L18.4 8l1.3-1.3z"/></svg>
@@ -41,6 +47,7 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
                   </button>
                 </form>
+                </div>
               </td>
             </tr>
             {{end}}

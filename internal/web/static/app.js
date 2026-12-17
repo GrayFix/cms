@@ -54,6 +54,66 @@ document.addEventListener('submit', function (event) {
   });
 })();
 
+// Клиентские фильтры таблиц: каждое поле фильтрует свою колонку.
+// Несколько полей объединяются по логическому И.
+(function () {
+  document.querySelectorAll('form[data-table-filters]').forEach(function (form) {
+    var card = form.closest('.card');
+    if (!card) {
+      return;
+    }
+    var tables = card.querySelectorAll('table[data-filterable]');
+    if (!tables.length) {
+      return;
+    }
+    var fields = Array.prototype.slice.call(form.querySelectorAll('[data-filter-col]'));
+
+    function applyFilters() {
+      tables.forEach(function (table) {
+        var rows = table.querySelectorAll('tbody tr');
+        rows.forEach(function (row) {
+          var visible = true;
+          fields.forEach(function (field) {
+            var query = field.value.trim().toLowerCase();
+            if (!query) {
+              return;
+            }
+            var index = parseInt(field.getAttribute('data-filter-col'), 10);
+            var cell = row.children[index];
+            var text = '';
+            if (cell) {
+              var filterValues = cell.querySelectorAll('[data-filter-value]');
+              if (filterValues.length) {
+                text = Array.prototype.map.call(filterValues, function (item) {
+                  return item.getAttribute('data-filter-value') || '';
+                }).join(' ').toLowerCase();
+              } else {
+                text = cell.textContent.toLowerCase();
+              }
+            }
+            if (text.indexOf(query) === -1) {
+              visible = false;
+            }
+          });
+          row.hidden = !visible;
+        });
+      });
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+    });
+    fields.forEach(function (field) {
+      field.addEventListener('input', applyFilters);
+      field.addEventListener('change', applyFilters);
+    });
+    form.addEventListener('reset', function () {
+      window.setTimeout(applyFilters, 0);
+    });
+    applyFilters();
+  });
+})();
+
 // Фильтр аудита сертификата применяется при изменении дат.
 (function () {
   var form = document.querySelector('form.audit-filter');
@@ -479,7 +539,8 @@ document.addEventListener('submit', function (event) {
     var label = copy.getAttribute('data-copied-label') || copy.textContent;
 
     function copied() {
-      copy.textContent = label;
+      copy.title = label;
+      copy.setAttribute('aria-label', label);
     }
 
     if (navigator.clipboard && navigator.clipboard.writeText) {

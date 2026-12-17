@@ -766,6 +766,7 @@ func parseTemplates() (map[string]*template.Template, error) {
 	for _, page := range pageNames {
 		t, err := template.New(page).Funcs(funcs).ParseFS(assets,
 			"templates/layout.html",
+			"templates/icons.html",
 			"templates/settings_tabs.html",
 			"templates/settings_nav.html",
 			"templates/"+page+".html",

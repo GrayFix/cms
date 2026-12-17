@@ -446,6 +446,61 @@ code {
   height: 1.05rem;
 }
 
+.icon-btn-primary {
+  border-color: var(--line);
+  color: var(--accent-dark);
+}
+
+.icon-btn-primary:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  vertical-align: middle;
+}
+
+.table-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.table-filters label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.table-filters input,
+.table-filters select {
+  min-height: 36px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #cbd6e6;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.table-filters input:focus,
+.table-filters select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.table-filters .icon-btn {
+  align-self: end;
+}
+
 .dialog {
   width: min(28rem, calc(100vw - 2rem));
   padding: 1.25rem;

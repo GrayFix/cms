@@ -7,8 +7,8 @@
   </div>
   {{if .Data.CanAddMember}}
   <div class="actions">
-    <button type="button" class="btn btn-primary" data-dialog-open="member-add-dialog">{{.Tr "members.add_user"}}</button>
-    <button type="button" class="btn btn-primary" data-dialog-open="member-invite-dialog">{{.Tr "members.invite_user"}}</button>
+    <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "members.add_user"}}" aria-label="{{.Tr "members.add_user"}}" data-dialog-open="member-add-dialog">{{template "icon-user-plus"}}</button>
+    <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "members.invite_user"}}" aria-label="{{.Tr "members.invite_user"}}" data-dialog-open="member-invite-dialog">{{template "icon-mail-plus"}}</button>
   </div>
   {{end}}
 </section>
@@ -38,9 +38,15 @@
 
 <section class="card">
   <h2>{{.Tr "members.users"}}</h2>
+  <form class="table-filters" data-table-filters>
+    <label><span>{{.Tr "members.user"}}</span><input type="search" data-filter-col="0"></label>
+    <label><span>{{.Tr "members.organization"}}</span><input type="search" data-filter-col="1"></label>
+    <label><span>{{.Tr "members.role"}}</span><input type="search" data-filter-col="2"></label>
+    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+  </form>
   {{if .Data.MemberUsers}}
   <div class="table-wrap">
-    <table>
+    <table data-filterable>
       <thead>
         <tr>
           <th>{{.Tr "members.user"}}</th>
@@ -61,6 +67,7 @@
               {{range .Memberships}}
               {{$row := .}}
               <div class="member-membership">
+                <span hidden data-filter-value="{{$.Tr .RoleKey}}"></span>
                 <span class="badge">{{$.Tr .RoleKey}}</span>
                 <span class="muted">{{.OrgName}} · {{if eq .Target "org"}}{{$.Tr "members.scope_org"}}{{else}}{{.Scope}}{{end}}</span>
                 {{if .CanChange}}
@@ -81,7 +88,7 @@
                     {{end}}
                     {{end}}
                   </select>
-                  <button type="submit" class="btn btn-ghost">{{$.Tr "members.change_role"}}</button>
+                  <button type="submit" class="icon-btn" title="{{$.Tr "members.change_role"}}" aria-label="{{$.Tr "members.change_role"}}">{{template "icon-check"}}</button>
                 </form>
                 {{end}}
                 {{if .CanRemove}}
@@ -91,7 +98,7 @@
                   <input type="hidden" name="org_id" value="{{.OrgID}}">
                   <input type="hidden" name="target" value="{{.Target}}">
                   {{if .TeamID}}<input type="hidden" name="team_id" value="{{.TeamID}}">{{end}}
-                  <button type="submit" class="btn btn-ghost">{{$.Tr "members.remove"}}</button>
+                  <button type="submit" class="icon-btn icon-btn-danger" title="{{$.Tr "members.remove"}}" aria-label="{{$.Tr "members.remove"}}">{{template "icon-delete"}}</button>
                 </form>
                 {{end}}
               </div>
@@ -111,8 +118,15 @@
 {{if .Data.Invitations}}
 <section class="card">
   <h2>{{.Tr "members.pending"}}</h2>
+  <form class="table-filters" data-table-filters>
+    <label><span>{{.Tr "members.email"}}</span><input type="search" data-filter-col="0"></label>
+    <label><span>{{.Tr "members.role"}}</span><input type="search" data-filter-col="1"></label>
+    <label><span>{{.Tr "members.organization"}}</span><input type="search" data-filter-col="2"></label>
+    <label><span>{{.Tr "members.team"}}</span><input type="search" data-filter-col="3"></label>
+    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+  </form>
   <div class="table-wrap">
-    <table>
+    <table data-filterable>
       <thead>
         <tr>
           <th>{{.Tr "members.email"}}</th>

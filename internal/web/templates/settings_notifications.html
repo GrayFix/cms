@@ -56,7 +56,7 @@
         <input type="hidden" name="next" value="/settings/notifications">
         <input type="hidden" name="kind" value="alert">
         <div class="actions">
-          <button type="submit" class="btn">{{.Tr "settings.test_alert_webhook"}}</button>
+          <button type="submit" class="icon-btn" title="{{.Tr "settings.test_alert_webhook"}}" aria-label="{{.Tr "settings.test_alert_webhook"}}">{{template "icon-play"}}</button>
         </div>
       </form>
       <form method="post" action="/settings/test/webhook" class="form form-inline">
@@ -64,7 +64,7 @@
         <input type="hidden" name="next" value="/settings/notifications">
         <input type="hidden" name="kind" value="max">
         <div class="actions">
-          <button type="submit" class="btn">{{.Tr "settings.test_max_webhook"}}</button>
+          <button type="submit" class="icon-btn" title="{{.Tr "settings.test_max_webhook"}}" aria-label="{{.Tr "settings.test_max_webhook"}}">{{template "icon-play"}}</button>
         </div>
       </form>
     </section>

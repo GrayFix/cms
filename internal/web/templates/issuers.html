@@ -8,85 +8,96 @@
 </section>
 
 {{template "settings_shell_start" .}}
-<div class="split">
-  <section class="card">
-    <h2>{{.Tr "issuers.list"}}</h2>
-    {{if .Data.Groups}}
-      {{range .Data.Groups}}
-      <h3>{{.OrgName}}</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{{$.Tr "issuers.name"}}</th>
-              <th>{{$.Tr "issuers.type"}}</th>
-              <th>{{$.Tr "issuers.directory_url"}}</th>
-              <th>{{$.Tr "issuers.created"}}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{range .Issuers}}
-            <tr>
-              <td><code>{{.Name}}</code></td>
-              <td><span class="badge">{{.Type}}</span></td>
-              <td class="muted">{{if .DirectoryURL}}{{.DirectoryURL}}{{else}}—{{end}}</td>
-              <td class="muted">{{date .CreatedAt}}</td>
-            </tr>
-            {{end}}
-          </tbody>
-        </table>
-      </div>
-      {{end}}
-    {{else}}
-    <p class="empty">{{.Tr "issuers.empty"}}</p>
-    {{end}}
-    <p class="muted">{{.Tr "issuers.secret_hint"}}</p>
-  </section>
-
-  <section class="card">
-    <h2>{{.Tr "issuers.create"}}</h2>
-    <form method="post" action="/settings/pki/issuers" class="form">
-      <input type="hidden" name="csrf" value="{{.CSRF}}">
-
-      <label>
-        <span>{{.Tr "issuers.org"}}</span>
-        <select name="org_id" required>
-          {{range .Data.Organizations}}
-          <option value="{{.ID}}" {{if eq .ID.String $.Data.OrgID}}selected{{end}}>{{.Name}}</option>
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>{{.Tr "issuers.list"}}</h2>
+      <p class="muted">{{.Tr "issuers.secret_hint"}}</p>
+    </div>
+    <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "issuers.create"}}" aria-label="{{.Tr "issuers.create"}}" data-dialog-open="issuer-create-dialog">{{template "icon-plus"}}</button>
+  </div>
+  <form class="table-filters" data-table-filters>
+    <label><span>{{.Tr "issuers.name"}}</span><input type="search" data-filter-col="0"></label>
+    <label><span>{{.Tr "issuers.type"}}</span><input type="search" data-filter-col="1"></label>
+    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+  </form>
+  {{if .Data.Groups}}
+    {{range .Data.Groups}}
+    <h3>{{.OrgName}}</h3>
+    <div class="table-wrap">
+      <table data-filterable>
+        <thead>
+          <tr>
+            <th>{{$.Tr "issuers.name"}}</th>
+            <th>{{$.Tr "issuers.type"}}</th>
+            <th>{{$.Tr "issuers.directory_url"}}</th>
+            <th>{{$.Tr "issuers.created"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Issuers}}
+          <tr>
+            <td><code>{{.Name}}</code></td>
+            <td><span class="badge">{{.Type}}</span></td>
+            <td class="muted">{{if .DirectoryURL}}{{.DirectoryURL}}{{else}}—{{end}}</td>
+            <td class="muted">{{date .CreatedAt}}</td>
+          </tr>
           {{end}}
-        </select>
-      </label>
+        </tbody>
+      </table>
+    </div>
+    {{end}}
+  {{else}}
+  <p class="empty">{{.Tr "issuers.empty"}}</p>
+  {{end}}
+</section>
 
-      <label>
-        <span>{{.Tr "issuers.name"}}</span>
-        <input type="text" name="name" value="{{.Data.Name}}" required maxlength="64" placeholder="letsencrypt">
-        <small>{{.Tr "issuers.name_hint"}}</small>
-      </label>
+<dialog id="issuer-create-dialog" class="dialog">
+  <form method="post" action="/settings/pki/issuers" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2>{{.Tr "issuers.create"}}</h2>
 
-      <label>
-        <span>{{.Tr "issuers.type"}}</span>
-        <select name="type" id="issuer-type">
-          <option value="letsencrypt" {{if or (eq .Data.Type "") (eq .Data.Type "letsencrypt")}}selected{{end}}>Let's Encrypt</option>
-          <option value="letsencrypt_staging" {{if eq .Data.Type "letsencrypt_staging"}}selected{{end}}>Let's Encrypt staging</option>
-          <option value="custom_acme" {{if eq .Data.Type "custom_acme"}}selected{{end}}>Custom ACME</option>
-          <option value="stepca" {{if eq .Data.Type "stepca"}}selected{{end}}>step-ca</option>
-        </select>
-      </label>
+    <label>
+      <span>{{.Tr "issuers.org"}}</span>
+      <select name="org_id" required>
+        {{range .Data.Organizations}}
+        <option value="{{.ID}}" {{if eq .ID.String $.Data.OrgID}}selected{{end}}>{{.Name}}</option>
+        {{end}}
+      </select>
+    </label>
 
-      <label>
-        <span>{{.Tr "issuers.email"}}</span>
-        <input type="email" name="email" value="{{.Data.Email}}" required placeholder="ssl@example.com">
-      </label>
+    <label>
+      <span>{{.Tr "issuers.name"}}</span>
+      <input type="text" name="name" value="{{.Data.Name}}" required maxlength="64" placeholder="letsencrypt">
+      <small>{{.Tr "issuers.name_hint"}}</small>
+    </label>
 
-      <label id="issuer-directory-field" {{if not (or (eq .Data.Type "custom_acme") (eq .Data.Type "stepca"))}}hidden{{end}}>
-        <span>{{.Tr "issuers.directory_url"}}</span>
-        <input type="url" name="directory_url" id="issuer-directory-url" value="{{.Data.DirectoryURL}}" placeholder="https://acme.example.com/directory">
-        <small>{{.Tr "issuers.directory_url_hint"}}</small>
-      </label>
+    <label>
+      <span>{{.Tr "issuers.type"}}</span>
+      <select name="type" id="issuer-type">
+        <option value="letsencrypt" {{if or (eq .Data.Type "") (eq .Data.Type "letsencrypt")}}selected{{end}}>Let's Encrypt</option>
+        <option value="letsencrypt_staging" {{if eq .Data.Type "letsencrypt_staging"}}selected{{end}}>Let's Encrypt staging</option>
+        <option value="custom_acme" {{if eq .Data.Type "custom_acme"}}selected{{end}}>Custom ACME</option>
+        <option value="stepca" {{if eq .Data.Type "stepca"}}selected{{end}}>step-ca</option>
+      </select>
+    </label>
 
+    <label>
+      <span>{{.Tr "issuers.email"}}</span>
+      <input type="email" name="email" value="{{.Data.Email}}" required placeholder="ssl@example.com">
+    </label>
+
+    <label id="issuer-directory-field" {{if not (or (eq .Data.Type "custom_acme") (eq .Data.Type "stepca"))}}hidden{{end}}>
+      <span>{{.Tr "issuers.directory_url"}}</span>
+      <input type="url" name="directory_url" id="issuer-directory-url" value="{{.Data.DirectoryURL}}" placeholder="https://acme.example.com/directory">
+      <small>{{.Tr "issuers.directory_url_hint"}}</small>
+    </label>
+
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
       <button type="submit" class="btn btn-primary">{{.Tr "issuers.submit"}}</button>
-    </form>
-  </section>
-</div>
+    </div>
+  </form>
+</dialog>
 {{template "settings_shell_end" .}}
 {{end}}

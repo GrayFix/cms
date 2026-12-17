@@ -87,7 +87,7 @@
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <input type="hidden" name="next" value="/settings/user/access">
         <div class="actions">
-          <button type="submit" class="btn">{{.Tr "settings.test_oidc"}}</button>
+          <button type="submit" class="icon-btn" title="{{.Tr "settings.test_oidc"}}" aria-label="{{.Tr "settings.test_oidc"}}">{{template "icon-play"}}</button>
         </div>
       </form>
     </section>

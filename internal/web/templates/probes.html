@@ -9,10 +9,70 @@
 
 {{template "settings_shell_start" .}}
 <section class="card">
-  <h2>{{.Tr "probes.create"}}</h2>
-  <p class="muted">{{.Tr "probes.create_hint"}}</p>
-  <form method="post" action="/settings/monitoring/probes" class="form-grid">
+  <div class="card-head">
+    <div>
+      <h2>{{.Tr "probes.list"}}</h2>
+      <p class="muted">{{.Tr "probes.create_hint"}}</p>
+    </div>
+    <button type="button" class="icon-btn icon-btn-primary" title="{{.Tr "probes.create"}}" aria-label="{{.Tr "probes.create"}}" data-dialog-open="probe-create-dialog">{{template "icon-plus"}}</button>
+  </div>
+  <form class="table-filters" data-table-filters>
+    <label><span>{{.Tr "probes.organization"}}</span><input type="search" data-filter-col="0"></label>
+    <label><span>{{.Tr "probes.endpoint"}}</span><input type="search" data-filter-col="1"></label>
+    <label><span>{{.Tr "probes.certificate"}}</span><input type="search" data-filter-col="2"></label>
+    <label><span>{{.Tr "certificate.status"}}</span><input type="search" data-filter-col="3"></label>
+    <button type="reset" class="icon-btn" title="{{.Tr "common.reset_filters"}}" aria-label="{{.Tr "common.reset_filters"}}">{{template "icon-reset"}}</button>
+  </form>
+  {{if .Data.Probes}}
+  <div class="table-wrap">
+    <table data-filterable>
+      <thead>
+        <tr>
+          <th>{{.Tr "probes.organization"}}</th>
+          <th>{{.Tr "probes.endpoint"}}</th>
+          <th>{{.Tr "probes.certificate"}}</th>
+          <th>{{.Tr "certificate.status"}}</th>
+          <th>{{.Tr "probes.last_checked"}}</th>
+          <th>{{.Tr "probes.downtime"}}</th>
+          <th class="right">{{.Tr "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Data.Probes}}
+        <tr>
+          <td>{{.OrgName}}</td>
+          <td>
+            <strong>{{.Host}}:{{.Port}}</strong>
+            {{if .ServerName}}<div class="muted">{{.ServerName}}</div>{{end}}
+            {{if .LastError}}<div class="muted" title="{{.LastError}}">{{$.Tr "probes.has_error"}}</div>{{end}}
+          </td>
+          <td>{{if .CertificateID}}<a class="text-link" href="/certificates/{{.CertificateID}}">{{.Certificate}}</a>{{else}}{{.Certificate}}{{end}}</td>
+          <td><span class="badge">{{if .Status}}{{.Status}}{{else}}—{{end}}</span></td>
+          <td class="muted">{{datePtr .LastCheckedAt}}</td>
+          <td class="muted">{{.Downtime}}</td>
+          <td class="right">
+            <div class="row-actions">
+            <form method="post" action="/settings/monitoring/probes/{{.ID}}/delete" class="inline-form">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <button type="submit" class="icon-btn icon-btn-danger" title="{{$.Tr "common.delete"}}" aria-label="{{$.Tr "common.delete"}}">{{template "icon-delete"}}</button>
+            </form>
+            </div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">{{.Tr "probes.empty"}}</p>
+  {{end}}
+</section>
+
+<dialog id="probe-create-dialog" class="dialog">
+  <form method="post" action="/settings/monitoring/probes" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <h2>{{.Tr "probes.create"}}</h2>
+    <p class="muted">{{.Tr "probes.create_hint"}}</p>
     <label>
       <span>{{.Tr "probes.organization"}}</span>
       <select name="org_id">
@@ -46,53 +106,11 @@
       <span>{{.Tr "probes.interval"}}</span>
       <input type="number" name="interval_sec" value="{{if .Data.IntervalSec}}{{.Data.IntervalSec}}{{else}}3600{{end}}" min="60" max="604800">
     </label>
-    <button type="submit" class="btn btn-primary">{{.Tr "probes.submit"}}</button>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog>{{.Tr "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{.Tr "probes.submit"}}</button>
+    </div>
   </form>
-</section>
-
-<section class="card">
-  <h2>{{.Tr "probes.list"}}</h2>
-  {{if .Data.Probes}}
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>{{.Tr "probes.organization"}}</th>
-          <th>{{.Tr "probes.endpoint"}}</th>
-          <th>{{.Tr "probes.certificate"}}</th>
-          <th>{{.Tr "certificate.status"}}</th>
-          <th>{{.Tr "probes.last_checked"}}</th>
-          <th>{{.Tr "probes.downtime"}}</th>
-          <th class="right">{{.Tr "common.actions"}}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{range .Data.Probes}}
-        <tr>
-          <td>{{.OrgName}}</td>
-          <td>
-            <strong>{{.Host}}:{{.Port}}</strong>
-            {{if .ServerName}}<div class="muted">{{.ServerName}}</div>{{end}}
-            {{if .LastError}}<div class="muted" title="{{.LastError}}">{{$.Tr "probes.has_error"}}</div>{{end}}
-          </td>
-          <td>{{if .CertificateID}}<a class="text-link" href="/certificates/{{.CertificateID}}">{{.Certificate}}</a>{{else}}{{.Certificate}}{{end}}</td>
-          <td><span class="badge">{{if .Status}}{{.Status}}{{else}}—{{end}}</span></td>
-          <td class="muted">{{datePtr .LastCheckedAt}}</td>
-          <td class="muted">{{.Downtime}}</td>
-          <td class="right">
-            <form method="post" action="/settings/monitoring/probes/{{.ID}}/delete" class="inline-form">
-              <input type="hidden" name="csrf" value="{{$.CSRF}}">
-              <button type="submit" class="btn btn-ghost">{{$.Tr "common.delete"}}</button>
-            </form>
-          </td>
-        </tr>
-        {{end}}
-      </tbody>
-    </table>
-  </div>
-  {{else}}
-  <p class="empty">{{.Tr "probes.empty"}}</p>
-  {{end}}
-</section>
+</dialog>
 {{template "settings_shell_end" .}}
 {{end}}
