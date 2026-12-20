@@ -298,12 +298,12 @@ func (f *fakeUserRepository) GetByID(_ context.Context, id uuid.UUID) (store.Use
 	return user, nil
 }
 
-func (f *fakeUserRepository) ListPlatformAdmins(_ context.Context) ([]store.User, error) {
+func (f *fakeUserRepository) ListDirectoryUsers(_ context.Context) ([]store.User, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	out := make([]store.User, 0)
 	for _, user := range f.byID {
-		if user.IsPlatformAdmin && user.IsActive {
+		if user.IsActive && (user.IsPlatformAdmin || user.OidcSubject != nil) {
 			out = append(out, user)
 		}
 	}

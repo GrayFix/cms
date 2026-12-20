@@ -42,11 +42,12 @@ func (r *UserRepository) Create(ctx context.Context, email, displayName, passwor
 	return user, nil
 }
 
-// ListPlatformAdmins возвращает активных администраторов платформы.
-func (r *UserRepository) ListPlatformAdmins(ctx context.Context) ([]store.User, error) {
-	users, err := r.queries.ListPlatformAdmins(ctx)
+// ListDirectoryUsers возвращает активных ADFS-пользователей и администраторов
+// платформы для общего списка участников.
+func (r *UserRepository) ListDirectoryUsers(ctx context.Context) ([]store.User, error) {
+	users, err := r.queries.ListDirectoryUsers(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list platform admins: %w", err)
+		return nil, fmt.Errorf("list directory users: %w", err)
 	}
 	return users, nil
 }

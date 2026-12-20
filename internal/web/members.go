@@ -365,28 +365,53 @@ func (h *Handler) renderMembers(w http.ResponseWriter, r *http.Request, status i
 	}
 
 	if user.Admin {
-		admins, adminErr := h.users.ListPlatformAdmins(r.Context())
-		if adminErr != nil {
-			h.logError(r, "list platform admins", adminErr)
+		accounts, listErr := h.users.ListDirectoryUsers(r.Context())
+		if listErr != nil {
+			h.logError(r, "list active users", listErr)
 			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
 			return
 		}
-		platformLabel := i18n.T(i18n.FromRequest(r), "settings.groups.scope.platform")
-		for _, admin := range admins {
-			source := admin.PlatformAdminSource
-			if source == "" {
-				source = "local"
+		lang := i18n.FromRequest(r)
+		platformLabel := i18n.T(lang, "settings.groups.scope.platform")
+		noOrgLabel := i18n.T(lang, "members.no_organization")
+		seenUsers := make(map[uuid.UUID]bool, len(rows))
+		for _, row := range rows {
+			seenUsers[row.UserID] = true
+		}
+		for _, account := range accounts {
+			if account.IsPlatformAdmin {
+				source := account.PlatformAdminSource
+				if source == "" {
+					source = "local"
+				}
+				rows = append(rows, memberListRow{
+					UserID:      account.ID,
+					Email:       account.Email,
+					DisplayName: account.DisplayName,
+					OrgName:     platformLabel,
+					Role:        string(rbac.RolePlatformAdmin),
+					RoleKey:     "role.platform_admin",
+					Source:      source,
+					OIDCUser:    account.OidcSubject != nil,
+					Target:      "platform",
+					CanChange:   false,
+					CanRemove:   false,
+				})
+				continue
 			}
+			if seenUsers[account.ID] {
+				continue
+			}
+			// ADFS-пользователь мог войти в CMS, но ещё не получить ни одной
+			// роли. Показываем его в общем списке без действий назначения.
 			rows = append(rows, memberListRow{
-				UserID:      admin.ID,
-				Email:       admin.Email,
-				DisplayName: admin.DisplayName,
-				OrgName:     platformLabel,
-				Role:        string(rbac.RolePlatformAdmin),
-				RoleKey:     "role.platform_admin",
-				Source:      source,
-				OIDCUser:    admin.OidcSubject != nil,
-				Target:      "platform",
+				UserID:      account.ID,
+				Email:       account.Email,
+				DisplayName: account.DisplayName,
+				OrgName:     noOrgLabel,
+				RoleKey:     "members.no_role",
+				OIDCUser:    account.OidcSubject != nil,
+				Target:      "none",
 				CanChange:   false,
 				CanRemove:   false,
 			})

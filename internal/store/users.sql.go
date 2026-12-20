@@ -144,16 +144,16 @@ func (q *Queries) GetUserByOIDCSubject(ctx context.Context, oidcSubject *string)
 	return i, err
 }
 
-const listPlatformAdmins = `-- name: ListPlatformAdmins :many
+const listDirectoryUsers = `-- name: ListDirectoryUsers :many
 SELECT id, email, display_name, oidc_subject, is_active, password_hash, is_platform_admin, platform_admin_source, created_at
 FROM users
-WHERE is_platform_admin = true
-  AND is_active = true
+WHERE is_active = true
+  AND (oidc_subject IS NOT NULL OR is_platform_admin = true)
 ORDER BY email
 `
 
-func (q *Queries) ListPlatformAdmins(ctx context.Context) ([]User, error) {
-	rows, err := q.db.Query(ctx, listPlatformAdmins)
+func (q *Queries) ListDirectoryUsers(ctx context.Context) ([]User, error) {
+	rows, err := q.db.Query(ctx, listDirectoryUsers)
 	if err != nil {
 		return nil, err
 	}

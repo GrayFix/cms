@@ -13,6 +13,7 @@ import (
 	"cms/internal/domain"
 	"cms/internal/members"
 	"cms/internal/rbac"
+	"cms/internal/store"
 )
 
 // fakeAccessService — стаб загрузки членств.
@@ -210,6 +211,31 @@ func TestMembersAddUnknownUserShowsInviteAction(t *testing.T) {
 
 // TestMembersUIOrgAdminIsolation проверяет, что org_admin видит только свою
 // организацию и не может назначить org_admin.
+func TestMembersListShowsADFSUserWithoutRoles(t *testing.T) {
+	env, _, _ := newMembersWebEnv(t)
+	if _, err := env.orgs.Create(context.Background(), "Acme", "acme"); err != nil {
+		t.Fatalf("create org: %v", err)
+	}
+	subject := "new-adfs-subject"
+	oidcUser := store.User{
+		ID: uuid.New(), Email: "adfs-no-roles@example.com", DisplayName: "ADFS No Roles",
+		IsActive: true, OidcSubject: &subject,
+	}
+	env.users.add(oidcUser)
+
+	cookie, _, _ := env.login(t, env.admin.Email, "/members")
+	rec := env.request(t, http.MethodGet, "/members", nil, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	for _, marker := range []string{"adfs-no-roles@example.com", "Роль не назначена"} {
+		if !strings.Contains(body, marker) {
+			t.Errorf("body does not contain %q", marker)
+		}
+	}
+}
+
 func TestMembersUIOrgAdminIsolation(t *testing.T) {
 	env, access, _ := newMembersWebEnv(t)
 	org, err := env.orgs.Create(context.Background(), "Own", "own")

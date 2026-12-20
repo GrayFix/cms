@@ -18,11 +18,11 @@ SELECT *
 FROM users
 WHERE oidc_subject = $1;
 
--- name: ListPlatformAdmins :many
+-- name: ListDirectoryUsers :many
 SELECT *
 FROM users
-WHERE is_platform_admin = true
-  AND is_active = true
+WHERE is_active = true
+  AND (oidc_subject IS NOT NULL OR is_platform_admin = true)
 ORDER BY email;
 
 -- name: CreateOIDCUser :one
