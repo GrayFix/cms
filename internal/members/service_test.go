@@ -176,6 +176,36 @@ func setupOrgFake(t *testing.T) (*Service, *fakeRepo, uuid.UUID, uuid.UUID) {
 	return &Service{repo: repo}, repo, orgID, userID
 }
 
+func TestOIDCUserRolesRequirePlatformAdmin(t *testing.T) {
+	service, repo, orgID, userID := setupOrgFake(t)
+	subject := "oidc-subject"
+	user := repo.users["user@example.com"]
+	user.OidcSubject = &subject
+	repo.users["user@example.com"] = user
+	platform := rbac.Principal{PlatformAdmin: true}
+	orgAdmin := rbac.Principal{OrgID: orgID, Roles: []rbac.Role{rbac.RoleOrgAdmin}}
+
+	if _, err := service.AddOrg(context.Background(), orgAdmin, orgID, "user@example.com", rbac.RoleOrgAuditor); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("org_admin AddOrg error = %v, want forbidden", err)
+	}
+	change, err := service.AddOrg(context.Background(), platform, orgID, "user@example.com", rbac.RoleOrgAuditor)
+	if err != nil {
+		t.Fatalf("platform AddOrg: %v", err)
+	}
+	if change.Member.Source != "manual" || !change.Member.OIDCUser {
+		t.Fatalf("manual exception = %+v", change.Member)
+	}
+
+	repo.orgMembers[userID] = Member{UserID: userID, Role: rbac.RoleOrgAuditor, Source: "oidc", OIDCUser: true}
+	if _, err := service.RemoveOrg(context.Background(), platform, orgID, userID); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("RemoveOrg OIDC source error = %v, want conflict", err)
+	}
+	repo.orgMembers[userID] = Member{UserID: userID, Role: rbac.RoleOrgAuditor, Source: "manual", OIDCUser: true}
+	if _, err := service.RemoveOrg(context.Background(), orgAdmin, orgID, userID); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("org_admin RemoveOrg error = %v, want forbidden", err)
+	}
+}
+
 // TestAddOrgRoleRules проверяет назначение и понижение org_admin.
 func TestAddOrgRoleRules(t *testing.T) {
 	t.Parallel()

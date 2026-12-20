@@ -79,6 +79,11 @@ func (s *Service) AddOrg(ctx context.Context, actor rbac.Principal, orgID uuid.U
 		return Change{}, err
 	}
 
+	if user.OidcSubject != nil && !actor.IsPlatformAdmin() {
+		return Change{}, domain.Forbidden("oidc_manual_management",
+			"only platform admin can change roles of an OIDC user")
+	}
+
 	change := Change{Created: true}
 	existing, err := s.repo.GetOrg(ctx, orgID, user.ID)
 	switch {
@@ -111,7 +116,10 @@ func (s *Service) AddOrg(ctx context.Context, actor rbac.Principal, orgID uuid.U
 	if err := s.repo.UpsertOrg(ctx, orgID, user.ID, role); err != nil {
 		return Change{}, err
 	}
-	change.Member = Member{UserID: user.ID, Email: user.Email, DisplayName: user.DisplayName, Role: role}
+	change.Member = Member{
+		UserID: user.ID, Email: user.Email, DisplayName: user.DisplayName,
+		Role: role, Source: "manual", OIDCUser: user.OidcSubject != nil,
+	}
 	return change, nil
 }
 
@@ -120,14 +128,19 @@ func (s *Service) RemoveOrg(ctx context.Context, actor rbac.Principal, orgID, us
 	if err := authorize(actor, rbac.PermOrgManage, orgID, nil); err != nil {
 		return Member{}, err
 	}
-	if !actor.IsPlatformAdmin() {
-		existing, err := s.repo.GetOrg(ctx, orgID, userID)
-		if err != nil {
-			return Member{}, err
-		}
-		if existing.Role == rbac.RoleOrgAdmin {
-			return Member{}, domain.Forbidden("forbidden", "only platform admin can remove org_admin")
-		}
+	existing, err := s.repo.GetOrg(ctx, orgID, userID)
+	if err != nil {
+		return Member{}, err
+	}
+	if existing.Source == "oidc" {
+		return Member{}, domain.Conflict("managed_by_group", "role is managed by an ADFS group")
+	}
+	if existing.OIDCUser && !actor.IsPlatformAdmin() {
+		return Member{}, domain.Forbidden("oidc_manual_management",
+			"only platform admin can change roles of an OIDC user")
+	}
+	if !actor.IsPlatformAdmin() && existing.Role == rbac.RoleOrgAdmin {
+		return Member{}, domain.Forbidden("forbidden", "only platform admin can remove org_admin")
 	}
 	return s.repo.DeleteOrg(ctx, orgID, userID)
 }
@@ -169,6 +182,10 @@ func (s *Service) AddTeam(ctx context.Context, actor rbac.Principal, teamID uuid
 	if err != nil {
 		return Change{}, err
 	}
+	if user.OidcSubject != nil && !actor.IsPlatformAdmin() {
+		return Change{}, domain.Forbidden("oidc_manual_management",
+			"only platform admin can change roles of an OIDC user")
+	}
 
 	change := Change{Created: true}
 	existing, err := s.repo.GetTeamMember(ctx, teamID, user.ID)
@@ -189,7 +206,10 @@ func (s *Service) AddTeam(ctx context.Context, actor rbac.Principal, teamID uuid
 	if err := s.repo.UpsertTeam(ctx, teamID, user.ID, role); err != nil {
 		return Change{}, err
 	}
-	change.Member = Member{UserID: user.ID, Email: user.Email, DisplayName: user.DisplayName, Role: role}
+	change.Member = Member{
+		UserID: user.ID, Email: user.Email, DisplayName: user.DisplayName,
+		Role: role, Source: "manual", OIDCUser: user.OidcSubject != nil,
+	}
 	return change, nil
 }
 
@@ -201,6 +221,17 @@ func (s *Service) RemoveTeam(ctx context.Context, actor rbac.Principal, teamID, 
 	}
 	if err := authorize(actor, rbac.PermTeamManage, team.OrgID, &teamID); err != nil {
 		return Member{}, err
+	}
+	existing, err := s.repo.GetTeamMember(ctx, teamID, userID)
+	if err != nil {
+		return Member{}, err
+	}
+	if existing.Source == "oidc" {
+		return Member{}, domain.Conflict("managed_by_group", "role is managed by an ADFS group")
+	}
+	if existing.OIDCUser && !actor.IsPlatformAdmin() {
+		return Member{}, domain.Forbidden("oidc_manual_management",
+			"only platform admin can change roles of an OIDC user")
 	}
 	return s.repo.DeleteTeam(ctx, teamID, userID)
 }

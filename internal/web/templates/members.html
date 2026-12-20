@@ -67,6 +67,10 @@
                 <span hidden data-filter-value="{{$.Tr .RoleKey}}"></span>
                 <span class="badge">{{$.Tr .RoleKey}}</span>
                 <span class="muted">{{.OrgName}}{{if ne .Target "platform"}} · {{if eq .Target "org"}}{{$.Tr "members.scope_org"}}{{else}}{{.Scope}}{{end}}{{end}}</span>
+                {{if eq .Source "oidc"}}<span class="badge">{{$.Tr "members.source.oidc"}}</span>
+                {{else if eq .Source "local"}}<span class="badge">{{$.Tr "members.source.local_admin"}}</span>
+                {{else}}<span class="badge">{{$.Tr "members.source.manual"}}</span>{{end}}
+                {{if and .OIDCUser (ne .Source "oidc")}}<span class="badge">{{$.Tr "members.source.exception"}}</span>{{end}}
                 {{if .CanChange}}
                 <form method="post" action="/settings/users/members" class="inline-form">
                   <input type="hidden" name="csrf" value="{{$.CSRF}}">
@@ -168,6 +172,7 @@
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <h2>{{.Tr "members.add_user"}}</h2>
     <p class="muted">{{.Tr "members.add_hint"}}</p>
+    {{if .Data.IsPlatformAdmin}}<p class="muted">{{.Tr "members.manual_oidc_warning"}}</p>{{end}}
     <label>
       <span>{{.Tr "members.target"}}</span>
       <select name="target" data-member-target>

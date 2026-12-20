@@ -61,7 +61,8 @@ func (q *Queries) DeleteTeamMember(ctx context.Context, arg DeleteTeamMemberPara
 }
 
 const getOrganizationMember = `-- name: GetOrganizationMember :one
-SELECT u.id AS user_id, u.email, u.display_name, om.role
+SELECT u.id AS user_id, u.email, u.display_name, om.role, om.source,
+       (u.oidc_subject IS NOT NULL)::boolean AS oidc_user
 FROM organization_members om
 JOIN users u ON u.id = om.user_id
 WHERE om.org_id = $1 AND om.user_id = $2
@@ -77,6 +78,8 @@ type GetOrganizationMemberRow struct {
 	Email       string    `json:"email"`
 	DisplayName string    `json:"display_name"`
 	Role        string    `json:"role"`
+	Source      string    `json:"source"`
+	OidcUser    bool      `json:"oidc_user"`
 }
 
 func (q *Queries) GetOrganizationMember(ctx context.Context, arg GetOrganizationMemberParams) (GetOrganizationMemberRow, error) {
@@ -87,6 +90,8 @@ func (q *Queries) GetOrganizationMember(ctx context.Context, arg GetOrganization
 		&i.Email,
 		&i.DisplayName,
 		&i.Role,
+		&i.Source,
+		&i.OidcUser,
 	)
 	return i, err
 }
@@ -111,7 +116,8 @@ func (q *Queries) GetTeamByID(ctx context.Context, id uuid.UUID) (Team, error) {
 }
 
 const getTeamMember = `-- name: GetTeamMember :one
-SELECT u.id AS user_id, u.email, u.display_name, tm.role
+SELECT u.id AS user_id, u.email, u.display_name, tm.role, tm.source,
+       (u.oidc_subject IS NOT NULL)::boolean AS oidc_user
 FROM team_members tm
 JOIN users u ON u.id = tm.user_id
 WHERE tm.team_id = $1 AND tm.user_id = $2
@@ -127,6 +133,8 @@ type GetTeamMemberRow struct {
 	Email       string    `json:"email"`
 	DisplayName string    `json:"display_name"`
 	Role        string    `json:"role"`
+	Source      string    `json:"source"`
+	OidcUser    bool      `json:"oidc_user"`
 }
 
 func (q *Queries) GetTeamMember(ctx context.Context, arg GetTeamMemberParams) (GetTeamMemberRow, error) {
@@ -137,12 +145,15 @@ func (q *Queries) GetTeamMember(ctx context.Context, arg GetTeamMemberParams) (G
 		&i.Email,
 		&i.DisplayName,
 		&i.Role,
+		&i.Source,
+		&i.OidcUser,
 	)
 	return i, err
 }
 
 const listOrganizationMembers = `-- name: ListOrganizationMembers :many
-SELECT u.id AS user_id, u.email, u.display_name, om.role
+SELECT u.id AS user_id, u.email, u.display_name, om.role, om.source,
+       (u.oidc_subject IS NOT NULL)::boolean AS oidc_user
 FROM organization_members om
 JOIN users u ON u.id = om.user_id
 WHERE om.org_id = $1
@@ -154,6 +165,8 @@ type ListOrganizationMembersRow struct {
 	Email       string    `json:"email"`
 	DisplayName string    `json:"display_name"`
 	Role        string    `json:"role"`
+	Source      string    `json:"source"`
+	OidcUser    bool      `json:"oidc_user"`
 }
 
 func (q *Queries) ListOrganizationMembers(ctx context.Context, orgID uuid.UUID) ([]ListOrganizationMembersRow, error) {
@@ -170,6 +183,8 @@ func (q *Queries) ListOrganizationMembers(ctx context.Context, orgID uuid.UUID) 
 			&i.Email,
 			&i.DisplayName,
 			&i.Role,
+			&i.Source,
+			&i.OidcUser,
 		); err != nil {
 			return nil, err
 		}
@@ -182,7 +197,8 @@ func (q *Queries) ListOrganizationMembers(ctx context.Context, orgID uuid.UUID) 
 }
 
 const listTeamMembers = `-- name: ListTeamMembers :many
-SELECT u.id AS user_id, u.email, u.display_name, tm.role
+SELECT u.id AS user_id, u.email, u.display_name, tm.role, tm.source,
+       (u.oidc_subject IS NOT NULL)::boolean AS oidc_user
 FROM team_members tm
 JOIN users u ON u.id = tm.user_id
 WHERE tm.team_id = $1
@@ -194,6 +210,8 @@ type ListTeamMembersRow struct {
 	Email       string    `json:"email"`
 	DisplayName string    `json:"display_name"`
 	Role        string    `json:"role"`
+	Source      string    `json:"source"`
+	OidcUser    bool      `json:"oidc_user"`
 }
 
 func (q *Queries) ListTeamMembers(ctx context.Context, teamID uuid.UUID) ([]ListTeamMembersRow, error) {
@@ -210,6 +228,8 @@ func (q *Queries) ListTeamMembers(ctx context.Context, teamID uuid.UUID) ([]List
 			&i.Email,
 			&i.DisplayName,
 			&i.Role,
+			&i.Source,
+			&i.OidcUser,
 		); err != nil {
 			return nil, err
 		}
@@ -288,7 +308,7 @@ func (q *Queries) LockOrganization(ctx context.Context, id uuid.UUID) (uuid.UUID
 const upsertOrganizationMember = `-- name: UpsertOrganizationMember :exec
 INSERT INTO organization_members (org_id, user_id, role)
 VALUES ($1, $2, $3)
-ON CONFLICT (org_id, user_id) DO UPDATE SET role = EXCLUDED.role
+ON CONFLICT (org_id, user_id) DO UPDATE SET role = EXCLUDED.role, source = 'manual'
 `
 
 type UpsertOrganizationMemberParams struct {
@@ -305,7 +325,7 @@ func (q *Queries) UpsertOrganizationMember(ctx context.Context, arg UpsertOrgani
 const upsertTeamMember = `-- name: UpsertTeamMember :exec
 INSERT INTO team_members (team_id, user_id, role)
 VALUES ($1, $2, $3)
-ON CONFLICT (team_id, user_id) DO UPDATE SET role = EXCLUDED.role
+ON CONFLICT (team_id, user_id) DO UPDATE SET role = EXCLUDED.role, source = 'manual'
 `
 
 type UpsertTeamMemberParams struct {

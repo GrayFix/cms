@@ -23,6 +23,8 @@ type Member struct {
 	Email       string
 	DisplayName string
 	Role        rbac.Role
+	Source      string
+	OIDCUser    bool
 }
 
 // Change описывает результат добавления или смены роли.
@@ -103,6 +105,8 @@ func (r *Repository) ListOrg(ctx context.Context, orgID uuid.UUID) ([]Member, er
 			Email:       row.Email,
 			DisplayName: row.DisplayName,
 			Role:        rbac.Role(row.Role),
+			Source:      row.Source,
+			OIDCUser:    row.OidcUser,
 		})
 	}
 	return out, nil
@@ -119,7 +123,10 @@ func (r *Repository) GetOrg(ctx context.Context, orgID, userID uuid.UUID) (Membe
 		}
 		return Member{}, fmt.Errorf("get organization member: %w", err)
 	}
-	return Member{UserID: row.UserID, Email: row.Email, DisplayName: row.DisplayName, Role: rbac.Role(row.Role)}, nil
+	return Member{
+		UserID: row.UserID, Email: row.Email, DisplayName: row.DisplayName,
+		Role: rbac.Role(row.Role), Source: row.Source, OIDCUser: row.OidcUser,
+	}, nil
 }
 
 // CountOrgAdmins возвращает число администраторов организации.
@@ -188,7 +195,10 @@ func (r *Repository) DeleteOrg(ctx context.Context, orgID, userID uuid.UUID) (Me
 	if err := tx.Commit(ctx); err != nil {
 		return Member{}, fmt.Errorf("commit delete organization member: %w", err)
 	}
-	return Member{UserID: row.UserID, Email: row.Email, DisplayName: row.DisplayName, Role: rbac.Role(row.Role)}, nil
+	return Member{
+		UserID: row.UserID, Email: row.Email, DisplayName: row.DisplayName,
+		Role: rbac.Role(row.Role), Source: row.Source, OIDCUser: row.OidcUser,
+	}, nil
 }
 
 // GetTeam возвращает команду по идентификатору.
@@ -216,6 +226,8 @@ func (r *Repository) ListTeam(ctx context.Context, teamID uuid.UUID) ([]Member, 
 			Email:       row.Email,
 			DisplayName: row.DisplayName,
 			Role:        rbac.Role(row.Role),
+			Source:      row.Source,
+			OIDCUser:    row.OidcUser,
 		})
 	}
 	return out, nil
@@ -230,7 +242,10 @@ func (r *Repository) GetTeamMember(ctx context.Context, teamID, userID uuid.UUID
 		}
 		return Member{}, fmt.Errorf("get team member: %w", err)
 	}
-	return Member{UserID: row.UserID, Email: row.Email, DisplayName: row.DisplayName, Role: rbac.Role(row.Role)}, nil
+	return Member{
+		UserID: row.UserID, Email: row.Email, DisplayName: row.DisplayName,
+		Role: rbac.Role(row.Role), Source: row.Source, OIDCUser: row.OidcUser,
+	}, nil
 }
 
 // UpsertTeam добавляет участника или меняет его роль в команде.

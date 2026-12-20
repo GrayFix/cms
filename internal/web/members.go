@@ -32,6 +32,8 @@ type memberView struct {
 	DisplayName string
 	Role        string
 	RoleKey     string
+	Source      string
+	OIDCUser    bool
 	CanChange   bool
 	CanRemove   bool
 }
@@ -47,6 +49,8 @@ type memberListRow struct {
 	Scope       string
 	Role        string
 	RoleKey     string
+	Source      string
+	OIDCUser    bool
 	Target      string
 	TeamID      string
 	CanChange   bool
@@ -273,6 +277,8 @@ func (h *Handler) renderMembers(w http.ResponseWriter, r *http.Request, status i
 					OrgName:     org.Name,
 					Role:        member.Role,
 					RoleKey:     member.RoleKey,
+					Source:      member.Source,
+					OIDCUser:    member.OIDCUser,
 					Target:      "org",
 					CanChange:   member.CanChange,
 					CanRemove:   member.CanRemove,
@@ -338,6 +344,8 @@ func (h *Handler) renderMembers(w http.ResponseWriter, r *http.Request, status i
 					Scope:       scope,
 					Role:        member.Role,
 					RoleKey:     member.RoleKey,
+					Source:      member.Source,
+					OIDCUser:    member.OIDCUser,
 					Target:      "team",
 					TeamID:      team.ID.String(),
 					CanChange:   member.CanChange,
@@ -365,6 +373,10 @@ func (h *Handler) renderMembers(w http.ResponseWriter, r *http.Request, status i
 		}
 		platformLabel := i18n.T(i18n.FromRequest(r), "settings.groups.scope.platform")
 		for _, admin := range admins {
+			source := admin.PlatformAdminSource
+			if source == "" {
+				source = "local"
+			}
 			rows = append(rows, memberListRow{
 				UserID:      admin.ID,
 				Email:       admin.Email,
@@ -372,6 +384,8 @@ func (h *Handler) renderMembers(w http.ResponseWriter, r *http.Request, status i
 				OrgName:     platformLabel,
 				Role:        string(rbac.RolePlatformAdmin),
 				RoleKey:     "role.platform_admin",
+				Source:      source,
+				OIDCUser:    admin.OidcSubject != nil,
 				Target:      "platform",
 				CanChange:   false,
 				CanRemove:   false,
@@ -449,6 +463,12 @@ func (h *Handler) renderMemberError(w http.ResponseWriter, r *http.Request, form
 			return
 		case "member_not_found":
 			h.renderMembersWith(w, r, http.StatusNotFound, form, "error.member_not_found")
+			return
+		case "oidc_manual_management":
+			h.renderMembersWith(w, r, http.StatusForbidden, form, "error.oidc_manual_management")
+			return
+		case "managed_by_group":
+			h.renderMembersWith(w, r, http.StatusConflict, form, "error.managed_by_group")
 			return
 		}
 	}
@@ -532,8 +552,20 @@ func (h *Handler) memberViews(items []members.Member, canManage, platformAdmin b
 			DisplayName: item.DisplayName,
 			Role:        string(item.Role),
 			RoleKey:     "role." + string(item.Role),
+			Source:      item.Source,
+			OIDCUser:    item.OIDCUser,
 			CanChange:   canManage,
 			CanRemove:   canManage,
+		}
+		if item.Source == "oidc" {
+			// Роль из ADFS-группы меняется только через группу. Платформенный
+			// администратор может явно перевести её в ручное исключение сменой
+			// роли, но удалить групповую строку вручную нельзя.
+			view.CanRemove = false
+		}
+		if item.OIDCUser && !platformAdmin {
+			view.CanChange = false
+			view.CanRemove = false
 		}
 		if item.Role == rbac.RoleOrgAdmin && !platformAdmin {
 			view.CanChange = false
