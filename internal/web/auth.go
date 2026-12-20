@@ -105,13 +105,26 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 
 		settingsPath, canMembers, canTokens := settingsAccess(record, access)
 		canGroups := record.IsPlatformAdmin
-		canOrgSections := record.IsPlatformAdmin
 		for _, org := range access.Orgs {
 			if org.Role == rbac.RoleOrgAdmin {
 				canGroups = true
-				canOrgSections = true
 			}
 		}
+		canAny := func(perm rbac.Permission) bool {
+			if record.IsPlatformAdmin {
+				return true
+			}
+			for _, org := range access.Orgs {
+				principal := access.PrincipalForOrg(record.ID, org.OrgID, false)
+				if rbac.AllowedOrg(principal, perm, org.OrgID) {
+					return true
+				}
+			}
+			return false
+		}
+		canOrganizations := canAny(rbac.PermOrgRead) || canAny(rbac.PermTeamRead)
+		canCertificates := canAny(rbac.PermCertRead)
+		canDeployments := canAny(rbac.PermDeployRead)
 		user := &User{
 			ID:               record.ID,
 			Email:            record.Email,
@@ -122,9 +135,9 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 			CanMembers:       canMembers,
 			CanTokens:        canTokens,
 			CanGroups:        canGroups,
-			CanOrganizations: canOrgSections,
-			CanCertificates:  canOrgSections,
-			CanDeployments:   canOrgSections,
+			CanOrganizations: canOrganizations,
+			CanCertificates:  canCertificates,
+			CanDeployments:   canDeployments,
 			SettingsPath:     settingsPath,
 		}
 

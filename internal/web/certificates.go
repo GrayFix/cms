@@ -157,11 +157,11 @@ func (h *Handler) listCertificates(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError, "error.internal")
 		return
 	}
-	ids, restricted := h.orgAdminOrgIDs(r)
-	if restricted {
+	scope := h.requestScope(r)
+	if scope != nil {
 		filtered := make([]certificates.CertificateSummary, 0, len(summaries))
 		for _, summary := range summaries {
-			if ids[summary.OrgID] {
+			if scope.canCert(summary.OrgID, summary.TeamID) {
 				filtered = append(filtered, summary)
 			}
 		}
@@ -182,7 +182,7 @@ func (h *Handler) listCertificates(w http.ResponseWriter, r *http.Request) {
 		SourceOptions: []string{"acme", "import"},
 		StatusOptions: []string{"active", "expiring", "renewing", "expired", "revoked", "error", "pending"},
 	}
-	if !restricted {
+	if scope == nil {
 		if counts, countErr := h.certs.CountByStatus(r.Context()); countErr == nil {
 			var total int64
 			for _, count := range counts {
@@ -1146,6 +1146,7 @@ func (h *Handler) certificateFormData(r *http.Request, selectedOrgID uuid.UUID) 
 	data.OrgID = selectedOrgID.String()
 	accountGroups := make(map[string][]accountOption)
 	accountGroupOrder := make([]string, 0)
+	scope := h.requestScope(r)
 	for _, org := range orgs {
 		data.Organizations = append(data.Organizations, organizationView{
 			ID:        org.ID,
@@ -1160,6 +1161,9 @@ func (h *Handler) certificateFormData(r *http.Request, selectedOrgID uuid.UUID) 
 		}
 		group := teamGroup{OrgName: org.Name}
 		for _, team := range teams {
+			if scope != nil && !scope.canTeamsInOrg(org.ID) && !scope.canTeam(team.ID) {
+				continue
+			}
 			option := teamOption{
 				ID:      team.ID,
 				OrgID:   org.ID,

@@ -14,7 +14,7 @@ import (
 // ListCertificateCards возвращает строки списка сертификатов для UI.
 func (r *PGRepository) ListCertificateCards(ctx context.Context, limit int32) ([]CertificateSummary, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT c.id, c.org_id, c.primary_domain, c.sans, c.status, c.source,
+		SELECT c.id, c.org_id, c.team_id, c.primary_domain, c.sans, c.status, c.source,
 		       c.not_after, c.next_renewal_at, c.renewal_paused, c.created_at,
 		       o.name AS org_name, t.name AS team_name
 		FROM certificates c
@@ -31,7 +31,7 @@ func (r *PGRepository) ListCertificateCards(ctx context.Context, limit int32) ([
 	for rows.Next() {
 		var summary CertificateSummary
 		var notAfter, nextRenewal, createdAt pgtype.Timestamptz
-		if err := rows.Scan(&summary.ID, &summary.OrgID, &summary.PrimaryDomain, &summary.Sans,
+		if err := rows.Scan(&summary.ID, &summary.OrgID, &summary.TeamID, &summary.PrimaryDomain, &summary.Sans,
 			&summary.Status, &summary.Source, &notAfter, &nextRenewal, &summary.RenewalPaused,
 			&createdAt, &summary.OrgName, &summary.TeamName); err != nil {
 			return nil, fmt.Errorf("scan certificate card: %w", err)

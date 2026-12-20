@@ -663,11 +663,11 @@ func (h *Handler) deploymentPageData(r *http.Request, form *deploymentFormView, 
 		if err != nil {
 			return deploymentsData{}, err
 		}
-		ids, restricted := h.orgAdminOrgIDs(r)
-		if restricted {
+		scope := h.requestScope(r)
+		if scope != nil {
 			filtered := make([]deploy.Deployment, 0, len(items))
 			for _, item := range items {
-				if ids[item.OrgID] {
+				if scope.canOrg(item.OrgID) && (scope.canTeamsInOrg(item.OrgID) || scope.canTeam(item.TeamID)) {
 					filtered = append(filtered, item)
 				}
 			}
@@ -729,10 +729,10 @@ func (h *Handler) deploymentPageData(r *http.Request, form *deploymentFormView, 
 		if err != nil {
 			return deploymentsData{}, err
 		}
-		if ids, restricted := h.orgAdminOrgIDs(r); restricted {
+		if scope := h.requestScope(r); scope != nil {
 			filtered := make([]certificates.CertificateSummary, 0, len(summaries))
 			for _, summary := range summaries {
-				if ids[summary.OrgID] {
+				if scope.canCert(summary.OrgID, summary.TeamID) {
 					filtered = append(filtered, summary)
 				}
 			}

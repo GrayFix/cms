@@ -126,6 +126,7 @@ func (h *Handler) orgAdminDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	orgs = h.filterOrganizations(r, orgs)
+	scope := h.requestScope(r)
 	data := dashboardData{OrgCount: int64(len(orgs))}
 	for _, org := range orgs {
 		teams, listErr := h.teams.List(r.Context(), org.ID, pageLimit, 0)
@@ -134,7 +135,11 @@ func (h *Handler) orgAdminDashboard(w http.ResponseWriter, r *http.Request) {
 			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
 			return
 		}
-		data.TeamCount += int64(len(teams))
+		for _, team := range teams {
+			if scope == nil || scope.canTeamsInOrg(org.ID) || scope.canTeam(team.ID) {
+				data.TeamCount++
+			}
+		}
 	}
 	if h.certs != nil {
 		summaries, listErr := h.certs.ListSummaries(r.Context(), pageLimit)
@@ -143,9 +148,8 @@ func (h *Handler) orgAdminDashboard(w http.ResponseWriter, r *http.Request) {
 			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
 			return
 		}
-		ids, _ := h.orgAdminOrgIDs(r)
 		for _, summary := range summaries {
-			if ids[summary.OrgID] && summary.Status != "pending" {
+			if (scope == nil || scope.canCert(summary.OrgID, summary.TeamID)) && summary.Status != "pending" {
 				data.CertCount++
 			}
 		}
@@ -445,7 +449,11 @@ func (h *Handler) renderOrganizations(w http.ResponseWriter, r *http.Request, st
 			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
 			return
 		}
+		scope := h.requestScope(r)
 		for _, team := range teams {
+			if scope != nil && !scope.canTeamsInOrg(org.ID) && !scope.canTeam(team.ID) {
+				continue
+			}
 			view.Teams = append(view.Teams, teamView{
 				ID:        team.ID,
 				Name:      team.Name,
@@ -480,7 +488,11 @@ func (h *Handler) renderTeams(w http.ResponseWriter, r *http.Request, org store.
 		CreatedAt: org.CreatedAt.Time.UTC(),
 	}
 	data.Teams = make([]teamView, 0, len(teams))
+	scope := h.requestScope(r)
 	for _, team := range teams {
+		if scope != nil && !scope.canTeamsInOrg(org.ID) && !scope.canTeam(team.ID) {
+			continue
+		}
 		data.Teams = append(data.Teams, teamView{
 			ID:        team.ID,
 			Name:      team.Name,

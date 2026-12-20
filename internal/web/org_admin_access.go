@@ -11,43 +11,68 @@ import (
 	"cms/internal/store"
 )
 
-// orgAdminOrgIDs возвращает организации, в которых текущий пользователь
-// является администратором организации. Для platform_admin возвращает
-// restricted=false: платформенный администратор видит все организации.
-func (h *Handler) orgAdminOrgIDs(r *http.Request) (map[uuid.UUID]bool, bool) {
-	user, ok := userFromContext(r.Context())
-	if !ok || user.Admin {
-		return nil, false
-	}
-	access, ok := auth.AccessFromContext(r.Context())
-	if !ok {
-		return map[uuid.UUID]bool{}, true
-	}
-	ids := make(map[uuid.UUID]bool)
-	for _, org := range access.Orgs {
-		if org.Role == rbac.RoleOrgAdmin {
-			ids[org.OrgID] = true
-		}
-	}
-	return ids, true
+// webScope — организации и команды, доступные обычному пользователю.
+type webScope struct {
+	orgIDs  map[uuid.UUID]bool
+	orgWide map[uuid.UUID]bool
+	teamIDs map[uuid.UUID]bool
 }
 
-// filterOrganizations оставляет только организации, доступные org_admin.
+// requestScope возвращает nil для platform_admin (видит всё) и ограниченный
+// набор организаций/команд для остальных пользователей.
+func (h *Handler) requestScope(r *http.Request) *webScope {
+	user, ok := userFromContext(r.Context())
+	if !ok {
+		return &webScope{orgIDs: map[uuid.UUID]bool{}, orgWide: map[uuid.UUID]bool{}, teamIDs: map[uuid.UUID]bool{}}
+	}
+	if user.Admin {
+		return nil
+	}
+	scope := &webScope{orgIDs: map[uuid.UUID]bool{}, orgWide: map[uuid.UUID]bool{}, teamIDs: map[uuid.UUID]bool{}}
+	access, ok := auth.AccessFromContext(r.Context())
+	if !ok {
+		return scope
+	}
+	for _, org := range access.Orgs {
+		scope.orgIDs[org.OrgID] = true
+		if org.Role != "" {
+			scope.orgWide[org.OrgID] = true
+		}
+		for _, team := range org.Teams {
+			scope.teamIDs[team.TeamID] = true
+		}
+	}
+	return scope
+}
+
+func (s *webScope) canOrg(orgID uuid.UUID) bool { return s.orgIDs[orgID] }
+
+func (s *webScope) canTeamsInOrg(orgID uuid.UUID) bool { return s.orgWide[orgID] }
+
+func (s *webScope) canTeam(teamID uuid.UUID) bool { return s.teamIDs[teamID] }
+
+func (s *webScope) canCert(orgID, teamID uuid.UUID) bool {
+	return s.orgWide[orgID] || s.teamIDs[teamID]
+}
+
+// filterOrganizations оставляет только доступные пользователю организации.
 func (h *Handler) filterOrganizations(r *http.Request, orgs []store.Organization) []store.Organization {
-	ids, restricted := h.orgAdminOrgIDs(r)
-	if !restricted {
+	scope := h.requestScope(r)
+	if scope == nil {
 		return orgs
 	}
 	filtered := make([]store.Organization, 0, len(orgs))
 	for _, org := range orgs {
-		if ids[org.ID] {
+		if scope.canOrg(org.ID) {
 			filtered = append(filtered, org)
 		}
 	}
 	return filtered
 }
 
-func (h *Handler) isOrgAdminFor(r *http.Request, orgID uuid.UUID) bool {
+// hasAnyPermission сообщает, есть ли у пользователя право хотя бы в одной
+// доступной организации/команде.
+func (h *Handler) hasAnyPermission(r *http.Request, perm rbac.Permission) bool {
 	user, ok := userFromContext(r.Context())
 	if !ok {
 		return false
@@ -55,16 +80,44 @@ func (h *Handler) isOrgAdminFor(r *http.Request, orgID uuid.UUID) bool {
 	if user.Admin {
 		return true
 	}
-	ids, restricted := h.orgAdminOrgIDs(r)
-	return restricted && ids[orgID]
+	access, ok := auth.AccessFromContext(r.Context())
+	if !ok {
+		return false
+	}
+	for _, org := range access.Orgs {
+		principal := access.PrincipalForOrg(user.ID, org.OrgID, false)
+		if rbac.AllowedOrg(principal, perm, org.OrgID) {
+			return true
+		}
+	}
+	return false
 }
 
-// allowOrgAdminRequest проверяет org-scoped разделы верхнего меню для
-// администратора организации. Мутации, не входящие в его права, остаются
-// платформенными: создание/удаление организаций, удаление и перенос сертификатов.
+// allowed проверяет право на конкретную организацию/команду.
+func (h *Handler) allowed(r *http.Request, orgID, teamID uuid.UUID, perm rbac.Permission) bool {
+	user, ok := userFromContext(r.Context())
+	if !ok {
+		return false
+	}
+	if user.Admin {
+		return true
+	}
+	access, ok := auth.AccessFromContext(r.Context())
+	if !ok {
+		return false
+	}
+	principal := access.PrincipalForOrg(user.ID, orgID, false)
+	var teamPtr *uuid.UUID
+	if teamID != uuid.Nil {
+		teamPtr = &teamID
+	}
+	return rbac.Allowed(principal, perm, rbac.Resource{OrgID: orgID, TeamID: teamPtr})
+}
+
+// allowOrgAdminRequest проверяет org/team-scoped разделы верхнего меню.
 func (h *Handler) allowOrgAdminRequest(r *http.Request) bool {
-	ids, restricted := h.orgAdminOrgIDs(r)
-	if !restricted || len(ids) == 0 {
+	scope := h.requestScope(r)
+	if scope == nil || len(scope.orgIDs) == 0 {
 		return false
 	}
 	path := strings.Trim(r.URL.Path, "/")
@@ -74,81 +127,150 @@ func (h *Handler) allowOrgAdminRequest(r *http.Request) bool {
 	parts := strings.Split(path, "/")
 	switch parts[0] {
 	case "organizations":
-		if len(parts) == 1 {
-			return r.Method == http.MethodGet
-		}
-		orgID, err := uuid.Parse(parts[1])
-		if err != nil {
-			return false
-		}
-		if r.Method == http.MethodPost && strings.HasSuffix(path, "/delete") {
-			return false
-		}
-		return h.isOrgAdminFor(r, orgID)
+		return h.allowOrganizationsRequest(r, parts)
 	case "certificates":
-		return h.allowOrgAdminCertificate(r, parts)
+		return h.allowCertificateRequest(r, parts)
 	case "deployments":
-		return h.allowOrgAdminDeployment(r, parts)
+		return h.allowDeploymentRequest(r, parts)
 	default:
 		return false
 	}
 }
 
-func (h *Handler) allowOrgAdminCertificate(r *http.Request, parts []string) bool {
+func (h *Handler) allowOrganizationsRequest(r *http.Request, parts []string) bool {
+	if len(parts) == 1 {
+		return r.Method == http.MethodGet &&
+			(h.hasAnyPermission(r, rbac.PermOrgRead) || h.hasAnyPermission(r, rbac.PermTeamRead))
+	}
+	orgID, err := uuid.Parse(parts[1])
+	if err != nil {
+		return false
+	}
+	if len(parts) == 2 {
+		if r.Method == http.MethodPost {
+			return h.allowed(r, orgID, uuid.Nil, rbac.PermOrgManage)
+		}
+		return false
+	}
+	if parts[2] != "teams" {
+		return false
+	}
+	if len(parts) == 3 {
+		if r.Method == http.MethodGet {
+			return h.hasOrgPermission(r, orgID, rbac.PermTeamRead)
+		}
+		if r.Method == http.MethodPost {
+			return h.allowed(r, orgID, uuid.Nil, rbac.PermTeamManage)
+		}
+		return false
+	}
+	if len(parts) >= 5 && (parts[4] == "update" || parts[4] == "delete") && r.Method == http.MethodPost {
+		teamID, err := uuid.Parse(parts[3])
+		if err != nil || h.teams == nil {
+			return false
+		}
+		team, err := h.teams.GetByID(r.Context(), teamID)
+		if err != nil || team.OrgID != orgID {
+			return false
+		}
+		return h.allowed(r, orgID, teamID, rbac.PermTeamManage)
+	}
+	return false
+}
+
+// hasOrgPermission проверяет право на организацию, в том числе командные роли.
+func (h *Handler) hasOrgPermission(r *http.Request, orgID uuid.UUID, perm rbac.Permission) bool {
+	user, ok := userFromContext(r.Context())
+	if !ok {
+		return false
+	}
+	if user.Admin {
+		return true
+	}
+	access, ok := auth.AccessFromContext(r.Context())
+	if !ok {
+		return false
+	}
+	principal := access.PrincipalForOrg(user.ID, orgID, false)
+	return rbac.AllowedOrg(principal, perm, orgID)
+}
+
+func (h *Handler) allowCertificateRequest(r *http.Request, parts []string) bool {
 	if h.certs == nil {
 		return false
 	}
 	if len(parts) == 1 {
 		if r.Method == http.MethodGet {
-			return true
+			return h.hasAnyPermission(r, rbac.PermCertRead)
 		}
 		if r.Method == http.MethodPost {
-			return h.orgAdminCanUseTeamForm(r, "team_id")
+			return h.teamFormAllowed(r, rbac.PermCertIssue)
 		}
 		return false
 	}
 	if parts[1] == "new" {
-		return r.Method == http.MethodGet
+		return r.Method == http.MethodGet && h.hasAnyPermission(r, rbac.PermCertIssue)
 	}
 	if parts[1] == "import" {
 		if r.Method == http.MethodGet {
-			return true
+			return h.hasAnyPermission(r, rbac.PermCertIssue)
 		}
-		return h.orgAdminCanUseTeamForm(r, "team_id")
+		return h.teamFormAllowed(r, rbac.PermCertIssue)
 	}
 	certID, err := uuid.Parse(parts[1])
 	if err != nil {
 		return false
 	}
 	card, err := h.certs.GetByID(r.Context(), certID)
-	if err != nil || !h.isOrgAdminFor(r, card.Certificate.OrgID) {
+	if err != nil {
 		return false
 	}
-	if r.Method == http.MethodPost && len(parts) > 2 &&
-		(parts[2] == "delete" || parts[2] == "move") {
-		return false
+	perm := rbac.PermCertRead
+	if len(parts) > 2 {
+		switch parts[2] {
+		case "delete", "move":
+			return false
+		case "renew", "reissue", "pause", "resume":
+			perm = rbac.PermCertIssue
+		case "revoke":
+			perm = rbac.PermCertRevoke
+		case "export":
+			perm = rbac.PermCertDownload
+		case "audit.csv":
+			perm = rbac.PermAuditRead
+		case "versions":
+			if strings.HasSuffix(r.URL.Path, "/download") {
+				perm = rbac.PermCertDownload
+			}
+		}
 	}
-	return true
+	if r.Method == http.MethodGet && len(parts) == 2 {
+		perm = rbac.PermCertRead
+	}
+	if strings.HasSuffix(r.URL.Path, "/download") {
+		perm = rbac.PermCertDownload
+	}
+	return h.allowed(r, card.Certificate.OrgID, card.Certificate.TeamID, perm)
 }
 
-func (h *Handler) allowOrgAdminDeployment(r *http.Request, parts []string) bool {
+func (h *Handler) allowDeploymentRequest(r *http.Request, parts []string) bool {
 	if h.deployments == nil {
 		return false
 	}
 	if len(parts) == 1 {
 		if r.Method == http.MethodGet {
-			return true
+			return h.hasAnyPermission(r, rbac.PermDeployRead)
 		}
 		if r.Method == http.MethodPost {
-			return h.orgAdminCanUseCertificateForm(r)
+			return h.certificateFormAllowed(r, rbac.PermDeployRun)
 		}
 		return false
 	}
 	if parts[1] == "new" {
-		return r.Method == http.MethodGet
+		return r.Method == http.MethodGet && h.hasAnyPermission(r, rbac.PermDeployRun)
 	}
 	if parts[1] == "ssh" {
-		return true
+		return r.Method == http.MethodPost && h.hasAnyPermission(r, rbac.PermDeployRun)
 	}
 	id, err := uuid.Parse(parts[1])
 	if err != nil {
@@ -158,7 +280,14 @@ func (h *Handler) allowOrgAdminDeployment(r *http.Request, parts []string) bool 
 	if err != nil {
 		return false
 	}
-	return h.isOrgAdminFor(r, item.OrgID)
+	perm := rbac.PermDeployRead
+	if len(parts) > 2 && parts[2] == "edit" {
+		perm = rbac.PermDeployRun
+	}
+	if r.Method != http.MethodGet {
+		perm = rbac.PermDeployRun
+	}
+	return h.allowed(r, item.OrgID, item.TeamID, perm)
 }
 
 func (h *Handler) parseOrgAdminForm(r *http.Request) {
@@ -168,9 +297,9 @@ func (h *Handler) parseOrgAdminForm(r *http.Request) {
 	_ = r.ParseMultipartForm(32 << 20)
 }
 
-func (h *Handler) orgAdminCanUseTeamForm(r *http.Request, field string) bool {
+func (h *Handler) teamFormAllowed(r *http.Request, perm rbac.Permission) bool {
 	h.parseOrgAdminForm(r)
-	teamID, err := uuid.Parse(strings.TrimSpace(r.FormValue(field)))
+	teamID, err := uuid.Parse(strings.TrimSpace(r.FormValue("team_id")))
 	if err != nil || h.teams == nil {
 		return false
 	}
@@ -178,10 +307,10 @@ func (h *Handler) orgAdminCanUseTeamForm(r *http.Request, field string) bool {
 	if err != nil {
 		return false
 	}
-	return h.isOrgAdminFor(r, team.OrgID)
+	return h.allowed(r, team.OrgID, teamID, perm)
 }
 
-func (h *Handler) orgAdminCanUseCertificateForm(r *http.Request) bool {
+func (h *Handler) certificateFormAllowed(r *http.Request, perm rbac.Permission) bool {
 	h.parseOrgAdminForm(r)
 	certificateID, err := uuid.Parse(strings.TrimSpace(r.FormValue("certificate_id")))
 	if err != nil || h.certs == nil {
@@ -191,5 +320,5 @@ func (h *Handler) orgAdminCanUseCertificateForm(r *http.Request) bool {
 	if err != nil {
 		return false
 	}
-	return h.isOrgAdminFor(r, card.Certificate.OrgID)
+	return h.allowed(r, card.Certificate.OrgID, card.Certificate.TeamID, perm)
 }

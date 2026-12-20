@@ -157,6 +157,7 @@ type CreateRenewJobRequest struct {
 type CertificateSummary struct {
 	ID            uuid.UUID
 	OrgID         uuid.UUID
+	TeamID        uuid.UUID
 	PrimaryDomain string
 	Sans          []string
 	Status        string

@@ -368,6 +368,55 @@ func TestOrgAdminTopLevelSectionsAreScoped(t *testing.T) {
 	}
 }
 
+func TestTeamOwnerSeesTeamScopedTopLevelSections(t *testing.T) {
+	env, access := newSettingsTabsEnv(t)
+	org, team := env.seedCertificates(t)
+	otherTeam, err := env.teams.Create(context.Background(), org.ID, "Other Team", "other-team")
+	if err != nil {
+		t.Fatalf("create other team: %v", err)
+	}
+	access.byUser[env.viewer.ID] = auth.Access{Orgs: []auth.OrgAccess{{
+		OrgID: org.ID,
+		Teams: []auth.TeamAccess{{TeamID: team.ID, Role: rbac.RoleTeamOwner}},
+	}}}
+	env.certs.summaries = []certificates.CertificateSummary{
+		{ID: uuid.New(), OrgID: org.ID, TeamID: team.ID, PrimaryDomain: "own.example", Sans: []string{"own.example"}, Status: "active", Source: "acme", OrgName: org.Name, TeamName: team.Name},
+		{ID: uuid.New(), OrgID: org.ID, TeamID: otherTeam.ID, PrimaryDomain: "other.example", Sans: []string{"other.example"}, Status: "active", Source: "acme", OrgName: org.Name, TeamName: otherTeam.Name},
+	}
+	env.deploy.items = []deploy.Deployment{
+		{Deployment: store.Deployment{ID: uuid.New(), OrgID: org.ID, Name: "own-deployment"}, TeamID: team.ID, OrganizationName: org.Name, CertificateDomain: "own.example"},
+		{Deployment: store.Deployment{ID: uuid.New(), OrgID: org.ID, Name: "other-deployment"}, TeamID: otherTeam.ID, OrganizationName: org.Name, CertificateDomain: "other.example"},
+	}
+	cookie, _, _ := env.login(t, env.viewer.Email, "/")
+
+	rec := env.request(t, http.MethodGet, "/", nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	for _, href := range []string{"/organizations", "/certificates", "/deployments"} {
+		assertContains(t, rec.Body.String(), `href="`+href+`"`)
+	}
+
+	rec = env.request(t, http.MethodGet, "/organizations", nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	assertContains(t, rec.Body.String(), team.Name)
+	if strings.Contains(rec.Body.String(), otherTeam.Name) {
+		t.Errorf("team owner sees foreign team %q", otherTeam.Name)
+	}
+
+	rec = env.request(t, http.MethodGet, "/certificates", nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	assertContains(t, rec.Body.String(), "own.example")
+	if strings.Contains(rec.Body.String(), "other.example") {
+		t.Error("team owner sees foreign certificate")
+	}
+
+	rec = env.request(t, http.MethodGet, "/deployments", nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	assertContains(t, rec.Body.String(), "own-deployment")
+	if strings.Contains(rec.Body.String(), "other-deployment") {
+		t.Error("team owner sees foreign deployment")
+	}
+}
+
 // TestSettingsOrgAdminScope проверяет доступ org_admin к своим организациям.
 func TestSettingsOrgAdminScope(t *testing.T) {
 	env, access := newSettingsTabsEnv(t)
