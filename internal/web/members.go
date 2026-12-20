@@ -356,6 +356,29 @@ func (h *Handler) renderMembers(w http.ResponseWriter, r *http.Request, status i
 		}
 	}
 
+	if user.Admin {
+		admins, adminErr := h.users.ListPlatformAdmins(r.Context())
+		if adminErr != nil {
+			h.logError(r, "list platform admins", adminErr)
+			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
+			return
+		}
+		platformLabel := i18n.T(i18n.FromRequest(r), "settings.groups.scope.platform")
+		for _, admin := range admins {
+			rows = append(rows, memberListRow{
+				UserID:      admin.ID,
+				Email:       admin.Email,
+				DisplayName: admin.DisplayName,
+				OrgName:     platformLabel,
+				Role:        string(rbac.RolePlatformAdmin),
+				RoleKey:     "role.platform_admin",
+				Target:      "platform",
+				CanChange:   false,
+				CanRemove:   false,
+			})
+		}
+	}
+
 	sort.SliceStable(rows, func(i, j int) bool {
 		if rows[i].Email != rows[j].Email {
 			return rows[i].Email < rows[j].Email

@@ -298,6 +298,18 @@ func (f *fakeUserRepository) GetByID(_ context.Context, id uuid.UUID) (store.Use
 	return user, nil
 }
 
+func (f *fakeUserRepository) ListPlatformAdmins(_ context.Context) ([]store.User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]store.User, 0)
+	for _, user := range f.byID {
+		if user.IsPlatformAdmin && user.IsActive {
+			out = append(out, user)
+		}
+	}
+	return out, nil
+}
+
 // add кладёт пользователя в оба индекса.
 func (f *fakeUserRepository) add(user store.User) {
 	f.mu.Lock()

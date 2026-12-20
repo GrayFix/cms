@@ -42,6 +42,15 @@ func (r *UserRepository) Create(ctx context.Context, email, displayName, passwor
 	return user, nil
 }
 
+// ListPlatformAdmins возвращает активных администраторов платформы.
+func (r *UserRepository) ListPlatformAdmins(ctx context.Context) ([]store.User, error) {
+	users, err := r.queries.ListPlatformAdmins(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list platform admins: %w", err)
+	}
+	return users, nil
+}
+
 // GetByEmail возвращает пользователя по email без учёта регистра (citext).
 func (r *UserRepository) GetByEmail(ctx context.Context, email string) (store.User, error) {
 	user, err := r.queries.GetUserByEmail(ctx, email)

@@ -18,6 +18,13 @@ SELECT *
 FROM users
 WHERE oidc_subject = $1;
 
+-- name: ListPlatformAdmins :many
+SELECT *
+FROM users
+WHERE is_platform_admin = true
+  AND is_active = true
+ORDER BY email;
+
 -- name: CreateOIDCUser :one
 INSERT INTO users (email, display_name, oidc_subject)
 VALUES ($1, $2, $3)

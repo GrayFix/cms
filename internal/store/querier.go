@@ -137,6 +137,7 @@ type Querier interface {
 	ListOrganizations(ctx context.Context, arg ListOrganizationsParams) ([]Organization, error)
 	ListOverdueQueuedJobs(ctx context.Context, arg ListOverdueQueuedJobsParams) ([]ListOverdueQueuedJobsRow, error)
 	ListPendingInvitations(ctx context.Context, orgID uuid.UUID) ([]ListPendingInvitationsRow, error)
+	ListPlatformAdmins(ctx context.Context) ([]User, error)
 	ListProbes(ctx context.Context, arg ListProbesParams) ([]ListProbesRow, error)
 	ListRecentAlerts(ctx context.Context, rowLimit int32) ([]ListRecentAlertsRow, error)
 	ListSystemSettings(ctx context.Context) ([]SystemSetting, error)

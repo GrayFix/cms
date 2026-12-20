@@ -66,7 +66,7 @@
               <div class="member-membership">
                 <span hidden data-filter-value="{{$.Tr .RoleKey}}"></span>
                 <span class="badge">{{$.Tr .RoleKey}}</span>
-                <span class="muted">{{.OrgName}} · {{if eq .Target "org"}}{{$.Tr "members.scope_org"}}{{else}}{{.Scope}}{{end}}</span>
+                <span class="muted">{{.OrgName}}{{if ne .Target "platform"}} · {{if eq .Target "org"}}{{$.Tr "members.scope_org"}}{{else}}{{.Scope}}{{end}}{{end}}</span>
                 {{if .CanChange}}
                 <form method="post" action="/settings/users/members" class="inline-form">
                   <input type="hidden" name="csrf" value="{{$.CSRF}}">

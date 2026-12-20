@@ -131,6 +131,7 @@ func TestMembersUIPlatformAdmin(t *testing.T) {
 	for _, marker := range []string{
 		"Пользователь", "Организация", "Роли и области", "org@example.com", "team@example.com",
 		"Core (core)", "Acme · Организация", "Acme / Core (core)",
+		"Администратор платформы",
 		`data-dialog-open="member-add-dialog"`, `data-dialog-open="member-invite-dialog"`,
 		`class="icon-btn icon-btn-primary" title=`,
 		`data-org-field`, `data-org-id=`,

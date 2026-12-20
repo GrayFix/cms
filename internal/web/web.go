@@ -179,6 +179,7 @@ func (p PageData) Tr(key string) string {
 type UserRepository interface {
 	GetByEmail(ctx context.Context, email string) (store.User, error)
 	GetByID(ctx context.Context, id uuid.UUID) (store.User, error)
+	ListPlatformAdmins(ctx context.Context) ([]store.User, error)
 }
 
 // OrganizationRepository — организации, необходимые веб-слою.
