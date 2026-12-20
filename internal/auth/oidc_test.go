@@ -51,6 +51,7 @@ type fakeOIDC struct {
 	omitEmail     bool
 	upn           string
 	uniqueName    string
+	userInfoEmail string
 	name          string
 	groups        any
 	endSession    string
@@ -78,6 +79,7 @@ func newFakeOIDC(t *testing.T) *fakeOIDC {
 	mux.HandleFunc("/jwks", f.jwks)
 	mux.HandleFunc("/authorize", f.authorize)
 	mux.HandleFunc("/token", f.token)
+	mux.HandleFunc("/userinfo", f.userinfo)
 	f.server = httptest.NewServer(mux)
 	t.Cleanup(f.server.Close)
 	return f
@@ -108,12 +110,28 @@ func (f *fakeOIDC) discovery(w http.ResponseWriter, _ *http.Request) {
 		"authorization_endpoint":                f.server.URL + "/authorize",
 		"token_endpoint":                        f.server.URL + "/token",
 		"jwks_uri":                              f.server.URL + "/jwks",
+		"userinfo_endpoint":                     f.server.URL + "/userinfo",
 		"id_token_signing_alg_values_supported": []string{"RS256"},
 	}
 	if f.endSession != "" {
 		doc["end_session_endpoint"] = f.server.URL + f.endSession
 	}
 	writeFakeJSON(w, doc)
+}
+
+func (f *fakeOIDC) userinfo(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Authorization") != "Bearer access-token" {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	f.mu.Lock()
+	email := f.userInfoEmail
+	f.mu.Unlock()
+	if email == "" {
+		writeFakeJSON(w, map[string]any{"sub": f.subject})
+		return
+	}
+	writeFakeJSON(w, map[string]any{"sub": f.subject, "email": email})
 }
 
 func (f *fakeOIDC) jwks(w http.ResponseWriter, _ *http.Request) {
@@ -481,6 +499,25 @@ func TestOIDCLoginUsesUPNWhenEmailMissing(t *testing.T) {
 	}
 	if user.Email != "upn-user@example.com" {
 		t.Errorf("email = %q, want UPN", user.Email)
+	}
+}
+
+func TestOIDCLoginUsesUserInfoEmailWhenIDTokenHasNoEmail(t *testing.T) {
+	provider := newFakeOIDC(t)
+	provider.omitEmail = true
+	provider.upn = ""
+	provider.uniqueName = "DOMAIN\\user"
+	provider.userInfoEmail = "userinfo@example.com"
+	users := newFakeOIDCUsers()
+	service := provider.service(t, users)
+
+	code := provider.registerCode("nonce-userinfo", oauth2.S256ChallengeFromVerifier(fixedVerifier))
+	user, err := service.Login(context.Background(), code, fixedVerifier, "nonce-userinfo")
+	if err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	if user.Email != "userinfo@example.com" {
+		t.Errorf("email = %q, want userinfo email", user.Email)
 	}
 }
 
