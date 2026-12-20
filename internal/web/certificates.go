@@ -23,6 +23,7 @@ import (
 	"cms/internal/dnsaccounts"
 	"cms/internal/domain"
 	"cms/internal/i18n"
+	"cms/internal/rbac"
 )
 
 // certificateRowView — строка таблицы сертификатов.
@@ -1202,7 +1203,7 @@ func (h *Handler) certificateFormData(r *http.Request, selectedOrgID uuid.UUID) 
 			}
 		}
 
-		if h.dns == nil {
+		if h.dns == nil || !h.hasOrgPermission(r, org.ID, rbac.PermDNSAccountManage) {
 			continue
 		}
 		accounts, err := h.dns.List(r.Context(), org.ID)
