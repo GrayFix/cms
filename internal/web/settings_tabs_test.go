@@ -277,6 +277,23 @@ func TestSettingsListPagesUseSharedTablePattern(t *testing.T) {
 	}
 }
 
+func TestSettingsOrgAdminHomeRedirectsToMembers(t *testing.T) {
+	env, access := newSettingsTabsEnv(t)
+	org, _ := env.seedCertificates(t)
+	access.byUser[env.viewer.ID] = auth.Access{Orgs: []auth.OrgAccess{{
+		OrgID: org.ID, Role: rbac.RoleOrgAdmin,
+	}}}
+	cookie, _, _ := env.login(t, env.viewer.Email, "/members")
+
+	rec := env.request(t, http.MethodGet, "/", nil, cookie)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("GET / status = %d, want 303: %s", rec.Code, rec.Body.String())
+	}
+	if got := rec.Header().Get("Location"); got != "/settings/users/members" {
+		t.Fatalf("Location = %q, want /settings/users/members", got)
+	}
+}
+
 // TestSettingsOrgAdminScope проверяет доступ org_admin к своим организациям.
 func TestSettingsOrgAdminScope(t *testing.T) {
 	env, access := newSettingsTabsEnv(t)

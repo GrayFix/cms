@@ -179,6 +179,12 @@ func (h *Handler) RequirePlatformAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, ok := userFromContext(r.Context())
 		if !ok || !user.Admin {
+			// Ненаправленный после входа пользователь без платформенных прав
+			// попадает на первый доступный ему раздел настроек, а не на 403.
+			if ok && r.Method == http.MethodGet && r.URL.Path == "/" && user.SettingsPath != "" {
+				http.Redirect(w, r, user.SettingsPath, http.StatusSeeOther)
+				return
+			}
 			h.renderError(w, r, http.StatusForbidden, "error.forbidden")
 			return
 		}
