@@ -74,6 +74,11 @@ type teamsData struct {
 
 // dashboard показывает счётчики организаций и команд.
 func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
+	user, _ := userFromContext(r.Context())
+	if user != nil && !user.Admin {
+		h.orgAdminDashboard(w, r)
+		return
+	}
 	orgCount, err := h.orgs.Count(r.Context())
 	if err != nil {
 		h.logError(r, "count organizations", err)
@@ -108,6 +113,42 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data.Stats = stats
+	}
+	h.render(w, r, http.StatusOK, "dashboard", data, "")
+}
+
+// orgAdminDashboard показывает обзор только доступных org_admin организаций.
+func (h *Handler) orgAdminDashboard(w http.ResponseWriter, r *http.Request) {
+	orgs, err := h.orgs.List(r.Context(), pageLimit, 0)
+	if err != nil {
+		h.logError(r, "list organizations for dashboard", err)
+		h.renderError(w, r, http.StatusInternalServerError, "error.internal")
+		return
+	}
+	orgs = h.filterOrganizations(r, orgs)
+	data := dashboardData{OrgCount: int64(len(orgs))}
+	for _, org := range orgs {
+		teams, listErr := h.teams.List(r.Context(), org.ID, pageLimit, 0)
+		if listErr != nil {
+			h.logError(r, "list teams for dashboard", listErr)
+			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
+			return
+		}
+		data.TeamCount += int64(len(teams))
+	}
+	if h.certs != nil {
+		summaries, listErr := h.certs.ListSummaries(r.Context(), pageLimit)
+		if listErr != nil {
+			h.logError(r, "list certificates for dashboard", listErr)
+			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
+			return
+		}
+		ids, _ := h.orgAdminOrgIDs(r)
+		for _, summary := range summaries {
+			if ids[summary.OrgID] && summary.Status != "pending" {
+				data.CertCount++
+			}
+		}
 	}
 	h.render(w, r, http.StatusOK, "dashboard", data, "")
 }

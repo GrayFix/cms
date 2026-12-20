@@ -281,7 +281,7 @@ func TestSettingsListPagesUseSharedTablePattern(t *testing.T) {
 	}
 }
 
-func TestSettingsOrgAdminHomeRedirectsToMembers(t *testing.T) {
+func TestOrgAdminHomeShowsScopedOverview(t *testing.T) {
 	env, access := newSettingsTabsEnv(t)
 	org, _ := env.seedCertificates(t)
 	access.byUser[env.viewer.ID] = auth.Access{Orgs: []auth.OrgAccess{{
@@ -290,12 +290,8 @@ func TestSettingsOrgAdminHomeRedirectsToMembers(t *testing.T) {
 	cookie, _, _ := env.login(t, env.viewer.Email, "/members")
 
 	rec := env.request(t, http.MethodGet, "/", nil, cookie)
-	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("GET / status = %d, want 303: %s", rec.Code, rec.Body.String())
-	}
-	if got := rec.Header().Get("Location"); got != "/settings/users/members" {
-		t.Fatalf("Location = %q, want /settings/users/members", got)
-	}
+	assertStatus(t, rec, http.StatusOK)
+	assertContains(t, rec.Body.String(), "Обзор")
 }
 
 func TestSettingsNavOrgAdminShowsOnlyAllowedSections(t *testing.T) {

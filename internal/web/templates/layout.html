@@ -37,7 +37,7 @@
   {{if .User}}
   <nav class="mainnav">
     <div class="container mainnav-inner">
-      {{if .User.Admin}}
+      {{if or .User.Admin .User.CanOrganizations}}
       <a href="/">{{.Tr "nav.dashboard"}}</a>
       {{end}}
       {{if .User.CanOrganizations}}<a href="/organizations">{{.Tr "nav.organizations"}}</a>{{end}}

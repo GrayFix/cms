@@ -69,7 +69,7 @@ func (h *Handler) allowOrgAdminRequest(r *http.Request) bool {
 	}
 	path := strings.Trim(r.URL.Path, "/")
 	if path == "" {
-		return false
+		return r.Method == http.MethodGet
 	}
 	parts := strings.Split(path, "/")
 	switch parts[0] {
