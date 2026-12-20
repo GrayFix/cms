@@ -379,11 +379,15 @@ func (h *Handler) renderOrganizations(w http.ResponseWriter, r *http.Request, st
 		h.renderError(w, r, http.StatusInternalServerError, "error.internal")
 		return
 	}
-	count, err := h.orgs.Count(r.Context())
-	if err != nil {
-		h.logError(r, "count organizations", err)
-		h.renderError(w, r, http.StatusInternalServerError, "error.internal")
-		return
+	orgs = h.filterOrganizations(r, orgs)
+	count := int64(len(orgs))
+	if user, ok := userFromContext(r.Context()); ok && user.Admin {
+		count, err = h.orgs.Count(r.Context())
+		if err != nil {
+			h.logError(r, "count organizations", err)
+			h.renderError(w, r, http.StatusInternalServerError, "error.internal")
+			return
+		}
 	}
 
 	data.Organizations = make([]organizationView, 0, len(orgs))

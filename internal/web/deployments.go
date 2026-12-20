@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"cms/internal/audit"
+	"cms/internal/certificates"
 	"cms/internal/deploy"
 	"cms/internal/domain"
 	"cms/internal/i18n"
@@ -662,6 +663,16 @@ func (h *Handler) deploymentPageData(r *http.Request, form *deploymentFormView, 
 		if err != nil {
 			return deploymentsData{}, err
 		}
+		ids, restricted := h.orgAdminOrgIDs(r)
+		if restricted {
+			filtered := make([]deploy.Deployment, 0, len(items))
+			for _, item := range items {
+				if ids[item.OrgID] {
+					filtered = append(filtered, item)
+				}
+			}
+			items = filtered
+		}
 		data.Count = len(items)
 		data.SearchFilter = strings.TrimSpace(r.URL.Query().Get("q"))
 		data.TypeFilter = strings.ToLower(strings.TrimSpace(r.URL.Query().Get("type")))
@@ -717,6 +728,15 @@ func (h *Handler) deploymentPageData(r *http.Request, form *deploymentFormView, 
 		summaries, err := h.certs.ListSummaries(r.Context(), pageLimit)
 		if err != nil {
 			return deploymentsData{}, err
+		}
+		if ids, restricted := h.orgAdminOrgIDs(r); restricted {
+			filtered := make([]certificates.CertificateSummary, 0, len(summaries))
+			for _, summary := range summaries {
+				if ids[summary.OrgID] {
+					filtered = append(filtered, summary)
+				}
+			}
+			summaries = filtered
 		}
 		data.Certificates = make([]deploymentCertificateOption, 0, len(summaries))
 		for _, summary := range summaries {

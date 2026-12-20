@@ -54,14 +54,14 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6h-2V7zm0 8h2v2h-2v-2z"/></svg>
       </button>
       {{end}}
-      {{if .Data.Imported}}
+      {{if and .Data.Imported $.User.Admin}}
       <button type="button" class="icon-btn js-move" aria-label="{{.Tr "certificate.move"}}" title="{{.Tr "certificate.move"}}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2zm2 5 4 3-4 3v-2H8v-2h4v-2z"/></svg>
       </button>
       {{end}}
-      <button type="button" class="icon-btn icon-btn-danger js-delete-cert" aria-label="{{.Tr "certificate.delete"}}" title="{{.Tr "certificate.delete"}}">
+      {{if $.User.Admin}}<button type="button" class="icon-btn icon-btn-danger js-delete-cert" aria-label="{{.Tr "certificate.delete"}}" title="{{.Tr "certificate.delete"}}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
-      </button>
+      </button>{{end}}
       </div>
     </div>
     <dl class="details">

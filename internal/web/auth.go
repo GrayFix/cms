@@ -105,22 +105,27 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 
 		settingsPath, canMembers, canTokens := settingsAccess(record, access)
 		canGroups := record.IsPlatformAdmin
+		canOrgSections := record.IsPlatformAdmin
 		for _, org := range access.Orgs {
 			if org.Role == rbac.RoleOrgAdmin {
 				canGroups = true
+				canOrgSections = true
 			}
 		}
 		user := &User{
-			ID:           record.ID,
-			Email:        record.Email,
-			DisplayName:  record.DisplayName,
-			Admin:        record.IsPlatformAdmin,
-			OrgID:        orgID,
-			Roles:        rbacPrincipal.Roles,
-			CanMembers:   canMembers,
-			CanTokens:    canTokens,
-			CanGroups:    canGroups,
-			SettingsPath: settingsPath,
+			ID:               record.ID,
+			Email:            record.Email,
+			DisplayName:      record.DisplayName,
+			Admin:            record.IsPlatformAdmin,
+			OrgID:            orgID,
+			Roles:            rbacPrincipal.Roles,
+			CanMembers:       canMembers,
+			CanTokens:        canTokens,
+			CanGroups:        canGroups,
+			CanOrganizations: canOrgSections,
+			CanCertificates:  canOrgSections,
+			CanDeployments:   canOrgSections,
+			SettingsPath:     settingsPath,
 		}
 
 		ctx := context.WithValue(r.Context(), userContextKey, user)
@@ -186,6 +191,10 @@ func (h *Handler) RequirePlatformAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, ok := userFromContext(r.Context())
 		if !ok || !user.Admin {
+			if ok && h.allowOrgAdminRequest(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
 			// Ненаправленный после входа пользователь без платформенных прав
 			// попадает на первый доступный ему раздел настроек, а не на 403.
 			if ok && r.Method == http.MethodGet && r.URL.Path == "/" && user.SettingsPath != "" {

@@ -7,7 +7,7 @@
   </div>
   <div class="actions">
     <span class="badge">{{printf (.Tr "organizations.count") .Data.Count}}</span>
-    <button type="button" class="btn btn-primary js-create-org">{{.Tr "organizations.create"}}</button>
+    {{if .User.Admin}}<button type="button" class="btn btn-primary js-create-org">{{.Tr "organizations.create"}}</button>{{end}}
   </div>
 </section>
 
@@ -80,14 +80,14 @@
             <a class="icon-btn" href="/organizations/{{.ID}}/teams" aria-label="{{$.Tr "organizations.teams"}}" title="{{$.Tr "organizations.teams"}}">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h6v4H4V5zm0 6h6v4H4v-4zm0 6h6v4H4v-4zM13 7h7v2h-7V7zm0 6h7v2h-7v-2zm0 6h7v2h-7v-2z"/></svg>
             </a>
-            <button type="button" class="icon-btn icon-btn-danger js-delete-danger"
+            {{if $.User.Admin}}<button type="button" class="icon-btn icon-btn-danger js-delete-danger"
                     data-delete-action="/organizations/{{.ID}}/delete"
                     data-delete-slug="{{.Slug}}"
                     data-delete-title="{{$.Tr "organizations.delete_org_title"}}"
                     data-delete-warning="{{$.Tr "organizations.delete_org_confirm"}}"
                     aria-label="{{$.Tr "common.delete"}}" title="{{$.Tr "common.delete"}}">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10l-1 13H8L7 7zm2-3h6l1 2H8l1-2zM4 6h16v2H4V6z"/></svg>
-            </button>
+            </button>{{end}}
           </td>
         </tr>
         {{end}}
@@ -115,7 +115,7 @@
   </form>
 </dialog>
 
-<dialog id="create-dialog" class="dialog" {{if .Data.CreateOpen}}data-open="true"{{end}}>
+{{if .User.Admin}}<dialog id="create-dialog" class="dialog" {{if .Data.CreateOpen}}data-open="true"{{end}}>
   <form method="post" action="/organizations" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <h2>{{.Tr "organizations.create"}}</h2>
@@ -135,6 +135,7 @@
     </div>
   </form>
 </dialog>
+{{end}}
 
 <dialog id="delete-dialog" class="dialog">
   <form method="post" id="delete-form" class="form">

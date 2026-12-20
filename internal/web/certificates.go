@@ -157,6 +157,16 @@ func (h *Handler) listCertificates(w http.ResponseWriter, r *http.Request) {
 		h.renderError(w, r, http.StatusInternalServerError, "error.internal")
 		return
 	}
+	ids, restricted := h.orgAdminOrgIDs(r)
+	if restricted {
+		filtered := make([]certificates.CertificateSummary, 0, len(summaries))
+		for _, summary := range summaries {
+			if ids[summary.OrgID] {
+				filtered = append(filtered, summary)
+			}
+		}
+		summaries = filtered
+	}
 
 	sourceFilter := strings.TrimSpace(r.URL.Query().Get("source"))
 	statusFilter := strings.TrimSpace(r.URL.Query().Get("status"))
@@ -172,12 +182,14 @@ func (h *Handler) listCertificates(w http.ResponseWriter, r *http.Request) {
 		SourceOptions: []string{"acme", "import"},
 		StatusOptions: []string{"active", "expiring", "renewing", "expired", "revoked", "error", "pending"},
 	}
-	if counts, countErr := h.certs.CountByStatus(r.Context()); countErr == nil {
-		var total int64
-		for _, count := range counts {
-			total += count
+	if !restricted {
+		if counts, countErr := h.certs.CountByStatus(r.Context()); countErr == nil {
+			var total int64
+			for _, count := range counts {
+				total += count
+			}
+			data.Count = total
 		}
-		data.Count = total
 	}
 	for _, summary := range summaries {
 		if sourceFilter != "" && summary.Source != sourceFilter {
@@ -1119,6 +1131,7 @@ func (h *Handler) certificateFormData(r *http.Request, selectedOrgID uuid.UUID) 
 	if err != nil {
 		return certificateNewData{}, fmt.Errorf("list organizations: %w", err)
 	}
+	orgs = h.filterOrganizations(r, orgs)
 
 	data := certificateNewData{
 		Organizations: make([]organizationView, 0, len(orgs)),

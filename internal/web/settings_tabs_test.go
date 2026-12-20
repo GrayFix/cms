@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
@@ -11,7 +12,10 @@ import (
 	"github.com/google/uuid"
 
 	"cms/internal/auth"
+	"cms/internal/certificates"
+	"cms/internal/deploy"
 	"cms/internal/rbac"
+	"cms/internal/store"
 	"cms/internal/tokens"
 )
 
@@ -317,6 +321,54 @@ func TestSettingsNavOrgAdminShowsOnlyAllowedSections(t *testing.T) {
 		if strings.Contains(body, `href="`+href+`"`) {
 			t.Errorf("org_admin nav unexpectedly contains %s", href)
 		}
+	}
+}
+
+func TestOrgAdminTopLevelSectionsAreScoped(t *testing.T) {
+	env, access := newSettingsTabsEnv(t)
+	org, team := env.seedCertificates(t)
+	other, err := env.orgs.Create(context.Background(), "Other Org", "other-org")
+	if err != nil {
+		t.Fatalf("create other org: %v", err)
+	}
+	access.byUser[env.viewer.ID] = auth.Access{Orgs: []auth.OrgAccess{{
+		OrgID: org.ID, Role: rbac.RoleOrgAdmin,
+	}}}
+	env.certs.summaries = []certificates.CertificateSummary{
+		{ID: uuid.New(), OrgID: org.ID, PrimaryDomain: "own.example", Sans: []string{"own.example"}, Status: "active", Source: "acme", OrgName: org.Name, TeamName: team.Name},
+		{ID: uuid.New(), OrgID: other.ID, PrimaryDomain: "other.example", Sans: []string{"other.example"}, Status: "active", Source: "acme", OrgName: other.Name},
+	}
+	env.deploy.items = []deploy.Deployment{
+		{Deployment: store.Deployment{ID: uuid.New(), OrgID: org.ID, Name: "own-deployment"}, OrganizationName: org.Name, CertificateDomain: "own.example"},
+		{Deployment: store.Deployment{ID: uuid.New(), OrgID: other.ID, Name: "other-deployment"}, OrganizationName: other.Name, CertificateDomain: "other.example"},
+	}
+	cookie, _, _ := env.login(t, env.viewer.Email, "/settings/users/members")
+
+	rec := env.request(t, http.MethodGet, "/settings/users/members?org_id="+org.ID.String(), nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	for _, href := range []string{"/organizations", "/certificates", "/deployments"} {
+		assertContains(t, rec.Body.String(), `href="`+href+`"`)
+	}
+
+	rec = env.request(t, http.MethodGet, "/organizations", nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	assertContains(t, rec.Body.String(), org.Name)
+	if strings.Contains(rec.Body.String(), other.Name) {
+		t.Errorf("org_admin sees foreign organization %q", other.Name)
+	}
+
+	rec = env.request(t, http.MethodGet, "/certificates", nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	assertContains(t, rec.Body.String(), "own.example")
+	if strings.Contains(rec.Body.String(), "other.example") {
+		t.Error("org_admin sees foreign certificate")
+	}
+
+	rec = env.request(t, http.MethodGet, "/deployments", nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	assertContains(t, rec.Body.String(), "own-deployment")
+	if strings.Contains(rec.Body.String(), "other-deployment") {
+		t.Error("org_admin sees foreign deployment")
 	}
 }
 

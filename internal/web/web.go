@@ -71,6 +71,11 @@ type User struct {
 	CanTokens bool
 	// CanGroups разрешает страницу групп (platform_admin, org_admin).
 	CanGroups bool
+	// CanOrganizations, CanCertificates и CanDeployments открывают
+	// org-scoped разделы верхнего меню администратору организации.
+	CanOrganizations bool
+	CanCertificates  bool
+	CanDeployments   bool
 	// SettingsPath — первый доступный пользователю раздел «Настройки»; пусто,
 	// если раздел недоступен.
 	SettingsPath string

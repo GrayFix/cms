@@ -39,10 +39,10 @@
     <div class="container mainnav-inner">
       {{if .User.Admin}}
       <a href="/">{{.Tr "nav.dashboard"}}</a>
-      <a href="/organizations">{{.Tr "nav.organizations"}}</a>
-      <a href="/certificates">{{.Tr "nav.certificates"}}</a>
-      <a href="/deployments">{{.Tr "nav.deployments"}}</a>
       {{end}}
+      {{if .User.CanOrganizations}}<a href="/organizations">{{.Tr "nav.organizations"}}</a>{{end}}
+      {{if .User.CanCertificates}}<a href="/certificates">{{.Tr "nav.certificates"}}</a>{{end}}
+      {{if .User.CanDeployments}}<a href="/deployments">{{.Tr "nav.deployments"}}</a>{{end}}
       {{if .User.SettingsPath}}<a href="{{.User.SettingsPath}}">{{.Tr "nav.settings"}}</a>{{end}}
     </div>
   </nav>
