@@ -103,26 +103,7 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 		}
 		rbacPrincipal := access.PrincipalForOrg(record.ID, orgID, record.IsPlatformAdmin)
 
-		canMembers := record.IsPlatformAdmin
-		canTokens := record.IsPlatformAdmin
-		for _, org := range access.Orgs {
-			if org.Role == rbac.RoleOrgAdmin {
-				canMembers = true
-				canTokens = true
-			}
-			if org.Role == rbac.RoleOrgAuditor {
-				canMembers = true
-			}
-		}
-		settingsPath := ""
-		switch {
-		case record.IsPlatformAdmin:
-			settingsPath = "/settings"
-		case canMembers:
-			settingsPath = "/settings/users/members"
-		case canTokens:
-			settingsPath = "/settings/users/tokens"
-		}
+		settingsPath, canMembers, canTokens := settingsAccess(record, access)
 		user := &User{
 			ID:           record.ID,
 			Email:        record.Email,
@@ -144,6 +125,52 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+// settingsAccess возвращает первый доступный раздел настроек и признаки
+// доступа к участникам и токенам.
+func settingsAccess(record store.User, access auth.Access) (settingsPath string, canMembers, canTokens bool) {
+	canMembers = record.IsPlatformAdmin
+	canTokens = record.IsPlatformAdmin
+	for _, org := range access.Orgs {
+		if org.Role == rbac.RoleOrgAdmin {
+			canMembers = true
+			canTokens = true
+		}
+		if org.Role == rbac.RoleOrgAuditor {
+			canMembers = true
+		}
+	}
+	switch {
+	case record.IsPlatformAdmin:
+		settingsPath = "/settings"
+	case canMembers:
+		settingsPath = "/settings/users/members"
+	case canTokens:
+		settingsPath = "/settings/users/tokens"
+	}
+	return settingsPath, canMembers, canTokens
+}
+
+// homePathForUser выбирает страницу после входа: платформенный администратор
+// попадает на обзор, остальные — в первый доступный раздел настроек.
+func (h *Handler) homePathForUser(ctx context.Context, record store.User) string {
+	if record.IsPlatformAdmin {
+		return "/"
+	}
+	if h.access == nil {
+		return "/"
+	}
+	access, err := h.access.Load(ctx, record.ID)
+	if err != nil {
+		h.logger.Warn("load user landing access", slog.String("error", err.Error()))
+		return "/"
+	}
+	settingsPath, _, _ := settingsAccess(record, access)
+	if settingsPath != "" {
+		return settingsPath
+	}
+	return "/"
 }
 
 // RequirePlatformAdmin пропускает только platform_admin. Остальные страницы

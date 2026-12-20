@@ -10,7 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"cms/internal/auth"
 	"cms/internal/domain"
+	"cms/internal/rbac"
 	"cms/internal/store"
 )
 
@@ -84,6 +86,26 @@ func TestOIDCLoginFlow(t *testing.T) {
 	}
 	if event.Details["success"] != true {
 		t.Errorf("audit success = %v, want true", event.Details["success"])
+	}
+}
+
+func TestOIDCLoginRedirectsOrgAdminToMembers(t *testing.T) {
+	env, access := newSettingsTabsEnv(t)
+	user := store.User{ID: uuid.New(), Email: "oidc-org-admin@example.com", DisplayName: "Org Admin", IsActive: true}
+	env.users.add(user)
+	access.byUser[user.ID] = auth.Access{Orgs: []auth.OrgAccess{{
+		OrgID: uuid.New(), Role: rbac.RoleOrgAdmin,
+	}}}
+	oidc := env.enableOIDC(t)
+	oidc.user = user
+
+	rec, cookies := env.startOIDC(t, "/")
+	state := cookieByName(rec, oidcStateCookie)
+	callback := env.request(t, http.MethodGet,
+		"/auth/callback?code=code-1&state="+url.QueryEscape(state.Value), nil, cookies...)
+	assertStatus(t, callback, http.StatusSeeOther)
+	if got := callback.Header().Get("Location"); got != "/settings/users/members" {
+		t.Fatalf("Location = %q, want /settings/users/members", got)
 	}
 }
 

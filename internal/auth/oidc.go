@@ -37,7 +37,6 @@ type OIDCConfig struct {
 
 // OIDCProvider — обнаруженный провайдер и OAuth2-клиент.
 type OIDCProvider struct {
-	provider           *oidc.Provider
 	verifier           *oidc.IDTokenVerifier
 	config             oauth2.Config
 	client             *http.Client
@@ -95,7 +94,6 @@ func NewOIDCProvider(ctx context.Context, cfg OIDCConfig) (*OIDCProvider, error)
 	_ = provider.Claims(&metadata)
 
 	return &OIDCProvider{
-		provider: provider,
 		verifier: provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
 		config: oauth2.Config{
 			ClientID:     cfg.ClientID,
@@ -143,7 +141,6 @@ func (p *OIDCProvider) Callback(ctx context.Context, code, verifier, nonce strin
 
 	var parsed struct {
 		Email             string `json:"email"`
-		UPN               string `json:"upn"`
 		Name              string `json:"name"`
 		PreferredUsername string `json:"preferred_username"`
 		UniqueName        string `json:"unique_name"`
@@ -156,10 +153,7 @@ func (p *OIDCProvider) Callback(ctx context.Context, code, verifier, nonce strin
 		return OIDCClaims{}, fmt.Errorf("oidc: decode claims: %w: %w", err, domain.ErrUnauthorized)
 	}
 	groups, groupsPresent := claimGroups(raw, p.groupsClaim)
-	email := emailFromClaims(parsed.Email, parsed.UPN, parsed.PreferredUsername, parsed.UniqueName)
-	if email == "" && token.AccessToken != "" {
-		email = p.userInfoEmail(ctx, token.AccessToken)
-	}
+	email := strings.TrimSpace(parsed.Email)
 	return OIDCClaims{
 		Subject:       idToken.Subject,
 		Email:         email,
@@ -197,40 +191,6 @@ func (p *OIDCProvider) postLogoutRedirectURL() string {
 	callback.RawQuery = ""
 	callback.Fragment = ""
 	return callback.String()
-}
-
-// userInfoEmail получает email из userinfo endpoint. ADFS может отдавать
-// email только там, даже если scope email запрошен.
-func (p *OIDCProvider) userInfoEmail(ctx context.Context, accessToken string) string {
-	if p.provider == nil || strings.TrimSpace(accessToken) == "" {
-		return ""
-	}
-	info, err := p.provider.UserInfo(ctx, oauth2.StaticTokenSource(&oauth2.Token{AccessToken: accessToken}))
-	if err != nil {
-		return ""
-	}
-	var claims struct {
-		Email             string `json:"email"`
-		UPN               string `json:"upn"`
-		PreferredUsername string `json:"preferred_username"`
-		UniqueName        string `json:"unique_name"`
-	}
-	if err := info.Claims(&claims); err != nil {
-		return ""
-	}
-	return emailFromClaims(claims.Email, claims.UPN, claims.PreferredUsername, claims.UniqueName)
-}
-
-// emailFromClaims выбирает email из стандартного claim или ADFS-аналогов.
-// ADFS часто не отдаёт email в ID token, но отдаёт upn/unique_name.
-func emailFromClaims(candidates ...string) string {
-	for _, candidate := range candidates {
-		value := strings.TrimSpace(candidate)
-		if value != "" && strings.Contains(value, "@") {
-			return value
-		}
-	}
-	return ""
 }
 
 // displayName выбирает человекочитаемое имя из claims.

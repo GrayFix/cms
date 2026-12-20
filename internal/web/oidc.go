@@ -115,6 +115,9 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 
 	h.setSessionCookie(w, raw)
 	h.writeOIDCLoginAudit(r, &user, true, "")
+	if next == "/" {
+		next = h.homePathForUser(r.Context(), user)
+	}
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
