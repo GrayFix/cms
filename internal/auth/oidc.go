@@ -141,6 +141,7 @@ func (p *OIDCProvider) Callback(ctx context.Context, code, verifier, nonce strin
 
 	var parsed struct {
 		Email             string `json:"email"`
+		UPN               string `json:"upn"`
 		Name              string `json:"name"`
 		PreferredUsername string `json:"preferred_username"`
 		UniqueName        string `json:"unique_name"`
@@ -153,7 +154,7 @@ func (p *OIDCProvider) Callback(ctx context.Context, code, verifier, nonce strin
 		return OIDCClaims{}, fmt.Errorf("oidc: decode claims: %w: %w", err, domain.ErrUnauthorized)
 	}
 	groups, groupsPresent := claimGroups(raw, p.groupsClaim)
-	email := strings.TrimSpace(parsed.Email)
+	email := emailFromClaims(parsed.Email, parsed.UPN, parsed.PreferredUsername, parsed.UniqueName)
 	return OIDCClaims{
 		Subject:       idToken.Subject,
 		Email:         email,
@@ -191,6 +192,18 @@ func (p *OIDCProvider) postLogoutRedirectURL() string {
 	callback.RawQuery = ""
 	callback.Fragment = ""
 	return callback.String()
+}
+
+// emailFromClaims выбирает email из стандартного claim или ADFS-аналогов.
+// ADFS часто не отдаёт email в ID token, но отдаёт upn/unique_name.
+func emailFromClaims(candidates ...string) string {
+	for _, candidate := range candidates {
+		value := strings.TrimSpace(candidate)
+		if value != "" && strings.Contains(value, "@") {
+			return value
+		}
+	}
+	return ""
 }
 
 // displayName выбирает человекочитаемое имя из claims.
