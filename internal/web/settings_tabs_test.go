@@ -294,6 +294,28 @@ func TestSettingsOrgAdminHomeRedirectsToMembers(t *testing.T) {
 	}
 }
 
+func TestSettingsNavOrgAdminShowsOnlyAllowedSections(t *testing.T) {
+	env, access := newSettingsTabsEnv(t)
+	org, _ := env.seedCertificates(t)
+	access.byUser[env.viewer.ID] = auth.Access{Orgs: []auth.OrgAccess{{
+		OrgID: org.ID, Role: rbac.RoleOrgAdmin,
+	}}}
+	cookie, _, _ := env.login(t, env.viewer.Email, "/settings/users/members")
+	rec := env.request(t, http.MethodGet, "/settings/users/members?org_id="+org.ID.String(), nil, cookie)
+	assertStatus(t, rec, http.StatusOK)
+	body := rec.Body.String()
+	for _, href := range []string{"/settings/access/groups", "/settings/users/members", "/settings/users/tokens"} {
+		if !strings.Contains(body, `href="`+href+`"`) {
+			t.Errorf("org_admin nav misses %s", href)
+		}
+	}
+	for _, href := range []string{"/settings/general", "/settings/pki", "/settings/user/access", "/settings/monitoring"} {
+		if strings.Contains(body, `href="`+href+`"`) {
+			t.Errorf("org_admin nav unexpectedly contains %s", href)
+		}
+	}
+}
+
 // TestSettingsOrgAdminScope проверяет доступ org_admin к своим организациям.
 func TestSettingsOrgAdminScope(t *testing.T) {
 	env, access := newSettingsTabsEnv(t)

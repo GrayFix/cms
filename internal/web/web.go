@@ -69,6 +69,8 @@ type User struct {
 	CanMembers bool
 	// CanTokens разрешает страницу токенов (platform_admin, org_admin).
 	CanTokens bool
+	// CanGroups разрешает страницу групп (platform_admin, org_admin).
+	CanGroups bool
 	// SettingsPath — первый доступный пользователю раздел «Настройки»; пусто,
 	// если раздел недоступен.
 	SettingsPath string

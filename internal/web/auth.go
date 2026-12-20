@@ -104,6 +104,12 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 		rbacPrincipal := access.PrincipalForOrg(record.ID, orgID, record.IsPlatformAdmin)
 
 		settingsPath, canMembers, canTokens := settingsAccess(record, access)
+		canGroups := record.IsPlatformAdmin
+		for _, org := range access.Orgs {
+			if org.Role == rbac.RoleOrgAdmin {
+				canGroups = true
+			}
+		}
 		user := &User{
 			ID:           record.ID,
 			Email:        record.Email,
@@ -113,6 +119,7 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 			Roles:        rbacPrincipal.Roles,
 			CanMembers:   canMembers,
 			CanTokens:    canTokens,
+			CanGroups:    canGroups,
 			SettingsPath: settingsPath,
 		}
 

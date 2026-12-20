@@ -11,6 +11,7 @@
 
 {{define "settings_nav"}}
 <nav class="settings-nav" aria-label="{{.Tr "settings.nav"}}">
+  {{if .User.Admin}}
   <a class="settings-nav-link{{if eq .ActiveSection "general"}} is-active{{end}}" href="/settings/general">{{.Tr "settings.general"}}</a>
   <a class="settings-nav-link{{if eq .ActiveSection "mail"}} is-active{{end}}" href="/settings/mail">{{.Tr "settings.mail"}}</a>
   <div class="settings-nav-group">
@@ -39,5 +40,10 @@
     <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "monitoring-alerts"}} is-active{{end}}" href="/settings/monitoring/notifications">{{.Tr "settings.monitoring.notifications"}}</a>
   </div>
   <a class="settings-nav-link{{if eq .ActiveSection "diagnostics"}} is-active{{end}}" href="/settings/diagnostics">{{.Tr "settings.diagnostics"}}</a>
+  {{else}}
+  {{if .User.CanGroups}}<a class="settings-nav-link{{if eq .ActiveSection "access-groups"}} is-active{{end}}" href="/settings/access/groups">{{.Tr "settings.groups.menu"}}</a>{{end}}
+  {{if .User.CanMembers}}<a class="settings-nav-link{{if eq .ActiveSection "users-members"}} is-active{{end}}" href="/settings/users/members">{{.Tr "settings.users.members"}}</a>{{end}}
+  {{if .User.CanTokens}}<a class="settings-nav-link{{if eq .ActiveSection "users-tokens"}} is-active{{end}}" href="/settings/users/tokens">{{.Tr "settings.users.tokens"}}</a>{{end}}
+  {{end}}
 </nav>
 {{end}}
