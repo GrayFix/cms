@@ -304,12 +304,16 @@ func TestSettingsNavOrgAdminShowsOnlyAllowedSections(t *testing.T) {
 	rec := env.request(t, http.MethodGet, "/settings/users/members?org_id="+org.ID.String(), nil, cookie)
 	assertStatus(t, rec, http.StatusOK)
 	body := rec.Body.String()
-	for _, href := range []string{"/settings/access/groups", "/settings/users/members", "/settings/users/tokens"} {
+	for _, href := range []string{
+		"/settings/pki", "/settings/pki/issuers", "/settings/pki/accounts", "/settings/pki/domains",
+		"/settings/monitoring", "/settings/monitoring/probes", "/settings/monitoring/notifications",
+		"/settings/access/groups", "/settings/users/members", "/settings/users/tokens",
+	} {
 		if !strings.Contains(body, `href="`+href+`"`) {
 			t.Errorf("org_admin nav misses %s", href)
 		}
 	}
-	for _, href := range []string{"/settings/general", "/settings/pki", "/settings/user/access", "/settings/monitoring"} {
+	for _, href := range []string{"/settings/general", "/settings/mail", "/settings/user/access", "/settings/notifications", "/settings/delivery", "/settings/diagnostics"} {
 		if strings.Contains(body, `href="`+href+`"`) {
 			t.Errorf("org_admin nav unexpectedly contains %s", href)
 		}

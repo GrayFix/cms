@@ -41,9 +41,22 @@
   </div>
   <a class="settings-nav-link{{if eq .ActiveSection "diagnostics"}} is-active{{end}}" href="/settings/diagnostics">{{.Tr "settings.diagnostics"}}</a>
   {{else}}
-  {{if .User.CanGroups}}<a class="settings-nav-link{{if eq .ActiveSection "access-groups"}} is-active{{end}}" href="/settings/access/groups">{{.Tr "settings.groups.menu"}}</a>{{end}}
-  {{if .User.CanMembers}}<a class="settings-nav-link{{if eq .ActiveSection "users-members"}} is-active{{end}}" href="/settings/users/members">{{.Tr "settings.users.members"}}</a>{{end}}
-  {{if .User.CanTokens}}<a class="settings-nav-link{{if eq .ActiveSection "users-tokens"}} is-active{{end}}" href="/settings/users/tokens">{{.Tr "settings.users.tokens"}}</a>{{end}}
+  <div class="settings-nav-group">
+    <a class="settings-nav-link{{if eq .ActiveSection "pki"}} is-active{{end}}" href="/settings/pki">{{.Tr "settings.pki"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "pki-issuers"}} is-active{{end}}" href="/settings/pki/issuers">{{.Tr "settings.pki.issuers"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "pki-accounts"}} is-active{{end}}" href="/settings/pki/accounts">{{.Tr "settings.pki.accounts"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "pki-domains"}} is-active{{end}}" href="/settings/pki/domains">{{.Tr "settings.pki.domains"}}</a>
+  </div>
+  <div class="settings-nav-group">
+    <a class="settings-nav-link{{if eq .ActiveSection "monitoring"}} is-active{{end}}" href="/settings/monitoring">{{.Tr "settings.monitoring"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "monitoring-probes"}} is-active{{end}}" href="/settings/monitoring/probes">{{.Tr "settings.monitoring.probes"}}</a>
+    <a class="settings-nav-link settings-nav-sub{{if eq .ActiveSection "monitoring-alerts"}} is-active{{end}}" href="/settings/monitoring/notifications">{{.Tr "settings.monitoring.notifications"}}</a>
+  </div>
+  <div class="settings-nav-group">
+    {{if .User.CanGroups}}<a class="settings-nav-link{{if eq .ActiveSection "access-groups"}} is-active{{end}}" href="/settings/access/groups">{{.Tr "settings.groups.menu"}}</a>{{end}}
+    {{if .User.CanMembers}}<a class="settings-nav-link{{if eq .ActiveSection "users-members"}} is-active{{end}}" href="/settings/users/members">{{.Tr "settings.users.members"}}</a>{{end}}
+    {{if .User.CanTokens}}<a class="settings-nav-link{{if eq .ActiveSection "users-tokens"}} is-active{{end}}" href="/settings/users/tokens">{{.Tr "settings.users.tokens"}}</a>{{end}}
+  </div>
   {{end}}
 </nav>
 {{end}}
