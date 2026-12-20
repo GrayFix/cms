@@ -74,6 +74,7 @@ type User struct {
 	// CanOrganizations, CanCertificates и CanDeployments открывают
 	// org-scoped разделы верхнего меню администратору организации.
 	CanOrganizations bool
+	CanManageOrg     bool
 	CanCertificates  bool
 	CanDeployments   bool
 	// SettingsPath — первый доступный пользователю раздел «Настройки»; пусто,

@@ -136,6 +136,7 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 			CanTokens:        canTokens,
 			CanGroups:        canGroups,
 			CanOrganizations: canOrganizations,
+			CanManageOrg:     record.IsPlatformAdmin || canAny(rbac.PermOrgManage),
 			CanCertificates:  canCertificates,
 			CanDeployments:   canDeployments,
 			SettingsPath:     settingsPath,

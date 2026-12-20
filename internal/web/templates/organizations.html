@@ -70,13 +70,13 @@
           <td><code>{{.Slug}}</code></td>
           <td class="muted">{{date .CreatedAt}}</td>
           <td class="right">
-            <button type="button" class="icon-btn js-edit"
+            {{if $.User.CanManageOrg}}<button type="button" class="icon-btn js-edit"
                     data-edit-action="/organizations/{{.ID}}/update"
                     data-edit-name="{{.Name}}"
                     data-edit-title="{{$.Tr "organizations.edit_org"}}"
                     aria-label="{{$.Tr "common.edit"}}" title="{{$.Tr "common.edit"}}">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20h4l10-10-4-4L4 16v4zm12.7-12.7 1.6-1.6a1 1 0 0 0 0-1.4l-2.6-2.6a1 1 0 0 0-1.4 0l-1.6 1.6 4 4z"/></svg>
-            </button>
+            </button>{{end}}
             <a class="icon-btn" href="/organizations/{{.ID}}/teams" aria-label="{{$.Tr "organizations.teams"}}" title="{{$.Tr "organizations.teams"}}">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5h6v4H4V5zm0 6h6v4H4v-4zm0 6h6v4H4v-4zM13 7h7v2h-7V7zm0 6h7v2h-7v-2zm0 6h7v2h-7v-2z"/></svg>
             </a>
